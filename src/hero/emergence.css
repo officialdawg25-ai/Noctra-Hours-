@@ -1,5 +1,4 @@
 /* SECTION 01 — THE EMERGENCE */
-@font-face{font-family:'Michroma';src:url('/fonts/michroma-latin-400-normal.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 
 .emergence{position:relative;isolation:isolate;overflow:hidden;min-height:max(620px,calc(100svh - 88px));display:flex;align-items:center;padding:clamp(56px,9vh,110px) max(5vw,24px) clamp(84px,12vh,120px);background:#030304;color:#f4f5f7}
 .emergence-atmosphere{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 55% 60% at 62% 40%,rgba(52,44,66,.32),transparent 70%),linear-gradient(180deg,#030304 0%,#060508 60%,#030304 100%);opacity:0;animation:emergence-atmos 1.8s ease .1s forwards}
