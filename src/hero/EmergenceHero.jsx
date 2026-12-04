@@ -1,107 +1,111 @@
 import React, { useEffect, useRef } from 'react';
-import { EmergenceRenderer, detectTier } from './emergence/renderer.js';
-import { T, lerp } from './emergence/timeline.js';
+import { T } from './emergence/timeline.js';
 import './emergence.css';
 
+const HAND_SRC = '/hero/hand.webp';
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
 // SECTION 01 — THE EMERGENCE
-// Strands enter from the right, construct a filament hand, the palm opens, a light
-// forms, and a controlled flash reveals the NOCTRA HOURS identity.
+// The supplied hand graphic is traced into existence strand by strand (right → left),
+// a light forms in its palm, flashes, and becomes a torch that reveals NOCTRA HOURS.
 export default function EmergenceHero() {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
-  const brandRef = useRef(null);
+  const nameRef = useRef(null);
+  const litRef = useRef(null);
   const engineRef = useRef(null);
 
   useEffect(() => {
     const section = sectionRef.current;
     const canvas = canvasRef.current;
-    const brand = brandRef.current;
-    if (!section || !canvas || !brand) return undefined;
+    const name = nameRef.current;
+    const lit = litRef.current;
+    if (!section || !canvas || !name || !lit) return undefined;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const setPhase = (phase) => { section.dataset.phase = phase; };
-    let center = null;
-    let brandDone = false;
-
-    const measure = () => {
-      const prev = brand.style.transform;
-      brand.style.transform = 'none';
-      const r = brand.getBoundingClientRect();
-      const s = section.getBoundingClientRect();
-      brand.style.transform = prev;
-      center = { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, w: r.width };
-    };
-
-    // Brand lockup: emerges at the palm light, then glides into the hero composition.
-    const onFrame = ({ light, reveal, mobile }) => {
-      if (reveal.glide >= 1) {
-        if (!brandDone) {
-          brand.style.transform = '';
-          brand.style.opacity = '1';
-          brand.style.filter = '';
-          brand.style.willChange = 'auto';
-          brandDone = true;
-        }
-        return;
-      }
-      brandDone = false;
-      if (reveal.brand <= 0) {
-        brand.style.opacity = '0';
-        return;
-      }
-      if (!center) measure();
-      const maxScale = mobile ? Math.min(1.15, (section.clientWidth * 0.92) / center.w) : 1.45;
-      const scale = lerp(maxScale * lerp(0.86, 1, reveal.brand), 1, reveal.glide);
-      const k = 1 - reveal.glide;
-      // keep the brand just above the light so the palm stays visible beneath it
-      const tx = (light.x - center.x) * k;
-      const ty = (light.y - center.y - (mobile ? 0 : 6)) * k;
-      brand.style.willChange = 'transform, opacity, filter';
-      brand.style.opacity = String(reveal.brand);
-      brand.style.filter = reveal.brand < 1 ? `blur(${((1 - reveal.brand) * 9).toFixed(2)}px)` : '';
-      brand.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-    };
-
-    let engine;
-    try {
-      engine = new EmergenceRenderer(canvas, { reduced, onFrame, onPhase: setPhase });
-      engine.tierName = detectTier(section.clientWidth);
-      engineRef.current = engine;
-    } catch (err) {
-      // Animation unavailable: present the final composition immediately.
+    const goStatic = () => {
       section.dataset.mode = 'static';
       setPhase('settled');
-      return undefined;
-    }
-    if (reduced) section.dataset.mode = 'static';
-
-    const resize = () => {
-      center = null;
-      engine.resize(section.clientWidth, section.clientHeight);
     };
-    resize();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
-    if (ro) ro.observe(section);
-    else window.addEventListener('resize', resize);
+    let cancelled = false;
+    let cleanup = () => {};
 
-    // Pause entirely when the hero is off-screen.
-    let io = null;
-    if ('IntersectionObserver' in window) {
-      io = new IntersectionObserver(([entry]) => engine.setVisible(entry.isIntersecting), { threshold: 0.02 });
-      io.observe(section);
-    } else {
-      engine.start();
-    }
+    // The torch: a pool of light that uncovers the brand name as it passes.
+    const onFrame = ({ spot }) => {
+      if (!spot) {
+        lit.style.opacity = '0';
+        return;
+      }
+      lit.style.opacity = '1';
+      lit.style.setProperty('--mx', `${spot.x.toFixed(1)}px`);
+      lit.style.setProperty('--my', `${spot.y.toFixed(1)}px`);
+      lit.style.setProperty('--mr', `${spot.r.toFixed(1)}px`);
+    };
+
+    // Give the animation a moment to load its assets; otherwise show the finished hero.
+    const timeout = window.setTimeout(() => { if (!engineRef.current) { cancelled = true; goStatic(); } }, 6000);
+
+    Promise.all([import('./emergence/renderer.js'), import('./emergence/handTrace.js'), loadImage(HAND_SRC)])
+      .then(([{ EmergenceRenderer }, trace, image]) => {
+        if (cancelled) return;
+        window.clearTimeout(timeout);
+        const engine = new EmergenceRenderer(canvas, {
+          image, strands: trace.STRANDS, nodes: trace.NODES, Q: trace.Q, aspect: trace.ASPECT, reduced, onFrame, onPhase: setPhase
+        });
+        engineRef.current = engine;
+        if (reduced) section.dataset.mode = 'static';
+        section.dataset.ready = 'true';
+
+        const measure = () => {
+          const s = section.getBoundingClientRect();
+          const r = name.getBoundingClientRect();
+          engine.setTarget({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
+        };
+        const resize = () => {
+          engine.resize(section.clientWidth, section.clientHeight);
+          measure();
+        };
+        resize();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (engineRef.current) measure(); });
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+        if (ro) ro.observe(section);
+        else window.addEventListener('resize', resize);
+        let io = null;
+        if ('IntersectionObserver' in window) {
+          io = new IntersectionObserver(([entry]) => engine.setVisible(entry.isIntersecting), { threshold: 0.02 });
+          io.observe(section);
+        } else {
+          engine.start();
+        }
+        cleanup = () => {
+          if (io) io.disconnect();
+          if (ro) ro.disconnect();
+          else window.removeEventListener('resize', resize);
+          engine.destroy();
+          engineRef.current = null;
+        };
+      })
+      .catch(() => { if (!cancelled) { cancelled = true; window.clearTimeout(timeout); goStatic(); } });
+
     return () => {
-      if (io) io.disconnect();
-      if (ro) ro.disconnect();
-      else window.removeEventListener('resize', resize);
-      engine.destroy();
-      engineRef.current = null;
+      cancelled = true;
+      window.clearTimeout(timeout);
+      cleanup();
     };
   }, []);
 
   const skip = () => {
     if (engineRef.current) engineRef.current.seek(T.settle + 0.6);
+    else if (sectionRef.current) { sectionRef.current.dataset.mode = 'static'; sectionRef.current.dataset.phase = 'settled'; }
   };
   const scrollOn = () => {
     const s = sectionRef.current;
@@ -112,12 +116,18 @@ export default function EmergenceHero() {
 
   return (
     <section ref={sectionRef} className="emergence" data-phase="dark" aria-labelledby="emergence-title">
-      <div className="emergence-atmosphere" aria-hidden="true"><div className="emergence-grid" /></div>
+      <div className="emergence-atmosphere" aria-hidden="true" />
       <canvas ref={canvasRef} className="emergence-canvas" aria-hidden="true" />
       <div className="emergence-copy">
-        <div ref={brandRef} className="emergence-brand" role="img" aria-label="Noctra Hours — Digital Development Studio">
-          <span className="emergence-mark" aria-hidden="true">N<span>·</span>H</span>
-          <span className="emergence-wordmark" aria-hidden="true">NOCTRA HOURS<small>DIGITAL DEVELOPMENT STUDIO</small></span>
+        <div ref={nameRef} className="emergence-name" role="img" aria-label="Noctra Hours — Digital Development Studio">
+          <div className="emergence-name-ghost" aria-hidden="true">
+            <span className="emergence-name-word">NOCTRA HOURS</span>
+            <span className="emergence-name-studio">DIGITAL DEVELOPMENT STUDIO</span>
+          </div>
+          <div ref={litRef} className="emergence-name-lit" aria-hidden="true">
+            <span className="emergence-name-word">NOCTRA HOURS</span>
+            <span className="emergence-name-studio">DIGITAL DEVELOPMENT STUDIO</span>
+          </div>
         </div>
         <h1 id="emergence-title" className="emergence-title">
           <span className="emergence-line"><span>Digital infrastructure</span></span>{' '}

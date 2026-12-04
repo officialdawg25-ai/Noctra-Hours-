@@ -1,150 +1,126 @@
 // THE EMERGENCE — Canvas 2D renderer.
-// One requestAnimationFrame loop, driven by the pure timeline. No dependencies.
+// The strands traced from the supplied hand graphic draw themselves right → left.
+// Each stroke is a mask that uncovers the original image along that strand, so what
+// appears is the graphic itself. The full image then settles in, a light forms in the
+// palm, flashes, and becomes a torch beam that reveals the brand name.
 
-import { createHandFibers, fingerFrames, fiberNodes, project, mulberry32, PALM_LIGHT, MAX_NODES } from './handModel.js';
-import { T, PHASES, phaseAt, poseAt, flashAt, lightAt, revealAt, range, lerp, clamp, easeInOut, easeOut, easeIn } from './timeline.js';
+import { T, phaseAt, strandTiming, imageAt, flashAt, lightAt, torchAt, range, lerp, clamp, easeInOut } from './timeline.js';
 
-const TAIL = 22; // samples in each strand's incoming tail
-const SEG = 6; // spline samples between hand nodes
-const MAX_PTS = TAIL + (MAX_NODES - 1) * SEG + 1;
-const FREE_PTS = 30;
-const STRAND = '226,229,236';
+export const PALM = [0.4167, 0.5496]; // palm centre in the graphic (fraction of width/height)
+const MASK_LINE = 3; // strand width in mask pixels (mask = image natural size)
 
-export const TIERS = {
-  high: { fibers: 230, free: 46, links: 260, particles: 200, dpr: 2 },
-  medium: { fibers: 150, free: 30, links: 160, particles: 130, dpr: 1.5 },
-  low: { fibers: 84, free: 18, links: 70, particles: 70, dpr: 1 }
-};
-const TIER_ORDER = ['high', 'medium', 'low'];
-
-export function detectTier(width) {
+export function detectTier() {
   const nav = typeof navigator === 'undefined' ? {} : navigator;
   const cores = nav.hardwareConcurrency || 4;
   const mem = nav.deviceMemory || 4;
-  const saveData = nav.connection && nav.connection.saveData;
-  if (saveData || cores <= 2 || mem <= 2) return 'low';
-  if (width < 760 || cores <= 4 || mem < 4) return 'medium';
-  return 'high';
+  if ((nav.connection && nav.connection.saveData) || cores <= 2 || mem <= 2) return 'low';
+  return cores <= 4 || mem < 4 ? 'medium' : 'high';
 }
 
-function makeSprite() {
+function makeSprite(rgb = '255,255,255') {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.18, 'rgba(240,243,248,.55)');
-  grad.addColorStop(0.5, 'rgba(220,226,236,.14)');
-  grad.addColorStop(1, 'rgba(220,226,236,0)');
+  grad.addColorStop(0, `rgba(${rgb},1)`);
+  grad.addColorStop(0.2, `rgba(${rgb},.5)`);
+  grad.addColorStop(0.55, `rgba(${rgb},.12)`);
+  grad.addColorStop(1, `rgba(${rgb},0)`);
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
   return c;
 }
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Prepares traced strands: oriented right → left, with timings and cumulative lengths (in image fractions). */
+export function prepareStrands(STRANDS, Q, aspect) {
+  const rand = mulberry32(11);
+  return STRANDS.map((flat) => {
+    let xs = [];
+    let ys = [];
+    for (let i = 0; i < flat.length; i += 2) {
+      xs.push(flat[i] / Q);
+      ys.push(flat[i + 1] / Q);
+    }
+    // draw each strand from its right-hand end towards the left
+    if (xs[0] < xs[xs.length - 1]) {
+      xs = xs.reverse();
+      ys = ys.reverse();
+    }
+    const cum = [0];
+    for (let i = 1; i < xs.length; i++) cum.push(cum[i - 1] + Math.hypot((xs[i] - xs[i - 1]) * aspect, ys[i] - ys[i - 1]));
+    const xMax = Math.max(...xs);
+    return { xs, ys, cum, len: cum[cum.length - 1], drawn: 0, ...strandTiming(xMax, rand(), rand()) };
+  });
+}
+
 export class EmergenceRenderer {
-  constructor(canvas, { reduced = false, onFrame, onPhase, startAt = 0 } = {}) {
+  constructor(canvas, { image, strands, nodes, Q, aspect, reduced = false, onFrame, onPhase }) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: true });
+    this.ctx = canvas.getContext('2d');
     if (!this.ctx) throw new Error('Canvas 2D unavailable');
+    this.image = image;
+    this.aspect = aspect;
+    this.strands = prepareStrands(strands, Q, aspect);
+    this.nodes = nodes.map(([x, y, r], i) => ({ x: x / Q, y: y / Q, r, delay: T.traceStart + (1 - x / Q) * T.traceSpan + 0.4, seed: (i * 0.618) % 1 }));
     this.reduced = reduced;
     this.onFrame = onFrame;
     this.onPhase = onPhase;
-    this.t = startAt;
+    this.t = 0;
+    this.phase = '';
     this.visible = true;
     this.running = false;
-    this.raf = 0;
-    this.last = 0;
-    this.phase = '';
-    this.frameCount = 0;
-    this.costSamples = [];
+    this.frame = 0;
     this.sprite = makeSprite();
-    this.w = 1;
-    this.h = 1;
-    this.tierName = 'high';
-    this.idlePulses = [];
-    this.nextIdlePulse = 0;
+    this.warm = makeSprite('255,240,214');
+    // mask & reveal layers live in the image's natural pixel space
+    this.mask = document.createElement('canvas');
+    this.mask.width = image.naturalWidth;
+    this.mask.height = image.naturalHeight;
+    this.mctx = this.mask.getContext('2d');
+    this.reveal = document.createElement('canvas');
+    this.reveal.width = image.naturalWidth;
+    this.reveal.height = image.naturalHeight;
+    this.rctx = this.reveal.getContext('2d');
+    this.maskComplete = false;
+    this.target = null; // brand name rect (section coordinates), supplied by the component
     this.tick = this.tick.bind(this);
-    this.onVisibility = () => {
-      if (document.hidden) this.stop();
-      else this.start();
-    };
+    this.onVisibility = () => (document.hidden ? this.stop() : this.start());
     document.addEventListener('visibilitychange', this.onVisibility);
-    this.build();
   }
 
-  build() {
-    const max = TIERS.high;
-    const rand = mulberry32(19);
-    this.fibers = createHandFibers(max.fibers, 7);
-    const scratch = Array.from({ length: MAX_NODES }, () => [0, 0, 0]);
-    const neutral = fingerFrames({ curls: [0, 0, 0, 0, 0], spread: 1 });
-    for (const f of this.fibers) {
-      f.nodeCount = fiberNodes(f, neutral, scratch);
-      f.pts = new Float32Array(MAX_PTS * 2);
-      f.cum = new Float32Array(MAX_PTS);
-      f.len = 0;
-      f.count = 0;
-      f.nodes2d = Array.from({ length: MAX_NODES }, () => new Float64Array(3));
-      f.local = Array.from({ length: MAX_NODES }, () => [0, 0, 0]);
-    }
-    // Interconnecting filaments between neighbouring strands on the same finger/palm.
-    const byFinger = [[], [], [], [], []];
-    this.fibers.forEach((f, i) => { if (f.kind !== 'palm') byFinger[f.f].push(i); });
-    this.links = [];
-    for (let i = 0; i < max.links; i++) {
-      const group = byFinger[Math.floor(rand() * 5)];
-      if (group.length < 2) continue;
-      const a = group[Math.floor(rand() * group.length)];
-      let b = group[Math.floor(rand() * group.length)];
-      if (a === b) b = group[(group.indexOf(a) + 1) % group.length];
-      const fa = this.fibers[a];
-      const fb = this.fibers[b];
-      const u = 0.25 + rand() * 0.7;
-      const ka = Math.min(fa.nodeCount - 1, 1 + Math.round(u * (fa.nodeCount - 2)));
-      const kb = Math.min(fb.nodeCount - 1, Math.max(1, ka + Math.round((rand() - 0.5) * 2)));
-      this.links.push({ a, b, ka, kb, alpha: 0.1 + rand() * 0.12 });
-    }
-    this.free = Array.from({ length: max.free }, () => ({
-      y: rand(),
-      stop: 0.06 + Math.pow(rand(), 1.4) * 0.66,
-      bias: 0.15 + rand() * 0.4,
-      phase: rand() * Math.PI * 2,
-      amp: 0.4 + rand(),
-      delay: 0.35 + rand() * 2.1,
-      duration: 1.8 + rand() * 2.4,
-      alpha: 0.1 + rand() * 0.2,
-      x0: 20 + rand() * 90,
-      pts: new Float32Array(FREE_PTS * 2)
-    }));
-    this.particles = Array.from({ length: max.particles }, () => ({
-      a: rand() * Math.PI * 2,
-      r: 0.9 + rand() * 2.6,
-      delay: rand() * 0.9,
-      spin: (rand() - 0.5) * 1.4,
-      size: 0.6 + rand() * 1.1,
-      out: 0.4 + rand() * 1.4
-    }));
-  }
-
-  get tier() {
-    return TIERS[this.tierName];
-  }
-
-  setTier(name) {
-    this.tierName = name;
-    this.resize(this.w, this.h);
+  setTarget(rect) {
+    this.target = rect;
+    if (!this.running) this.render();
   }
 
   resize(w, h) {
     this.w = Math.max(1, w);
     this.h = Math.max(1, h);
-    const dpr = Math.min(window.devicePixelRatio || 1, this.tier.dpr);
-    this.dpr = dpr;
-    this.canvas.width = Math.round(this.w * dpr);
-    this.canvas.height = Math.round(this.h * dpr);
+    const tier = detectTier();
+    this.dpr = Math.min(window.devicePixelRatio || 1, tier === 'high' ? 2 : tier === 'medium' ? 1.5 : 1);
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
     this.mobile = this.w < 700 || this.w < this.h * 0.8;
-    // pixels per hand unit
-    this.unit = this.mobile ? Math.min(this.w * 0.2, this.h * 0.16) : Math.min(this.h * 0.25, this.w * 0.15);
+    // composition: hand on the right on desktop, across the top on mobile
+    if (this.mobile) {
+      const iw = this.w * 1.12;
+      this.rect = { x: -this.w * 0.08, y: this.h * 0.075, w: iw, h: iw / this.aspect };
+    } else {
+      const iw = Math.min(this.w * 0.6, this.h * 0.92 * this.aspect);
+      const ih = iw / this.aspect;
+      this.rect = { x: this.w - iw * 0.93, y: this.h * 0.5 - ih * 0.5, w: iw, h: ih };
+    }
     if (!this.running) this.render();
   }
 
@@ -178,337 +154,187 @@ export class EmergenceRenderer {
 
   tick(now) {
     if (!this.running) return;
-    // Clamp dt so a stalled or backgrounded tab never skips the story.
-    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    // clamp dt so a stalled or background tab never skips the story
+    this.t += Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
-    this.t += dt;
-    this.frameCount++;
-    // After the composition settles, idle at ~30fps to save battery.
-    const settled = this.t > T.end + 0.5;
-    if (!settled || this.frameCount % 2 === 0) {
-      const t0 = performance.now();
-      this.render();
-      this.adapt(performance.now() - t0);
-    }
+    this.frame++;
+    // once settled, idle at ~30fps (node shimmer and palm ember only)
+    if (this.t < T.end + 0.4 || this.frame % 2 === 0) this.render();
     this.raf = requestAnimationFrame(this.tick);
   }
 
-  adapt(cost) {
-    if (this.t < 1.2) return;
-    this.costSamples.push(cost);
-    if (this.costSamples.length < 45) return;
-    const avg = this.costSamples.reduce((a, b) => a + b, 0) / this.costSamples.length;
-    this.costSamples.length = 0;
-    const idx = TIER_ORDER.indexOf(this.tierName);
-    if (avg > 11 && idx < TIER_ORDER.length - 1) this.setTier(TIER_ORDER[idx + 1]);
-  }
-
-  // ---------------------------------------------------------------- geometry
-  buildFiber(f, frames, pose, view, t) {
-    const n = fiberNodes(f, frames, f.local);
-    for (let i = 0; i < n; i++) project(f.local[i], pose, view, f.nodes2d[i]);
-    const pts = f.pts;
-    const F = f.nodes2d[0];
-    const G = f.nodes2d[1];
-    let dx = G[0] - F[0];
-    let dy = G[1] - F[1];
-    const dl = Math.hypot(dx, dy) || 1;
-    dx /= dl; dy /= dl;
-    const ex = this.w + 30 + f.seed * 80;
-    const ey = lerp(this.h * (0.04 + f.entryY * 0.92), F[1], 0.22);
-    const dist = Math.hypot(ex - F[0], ey - F[1]);
-    const sway = Math.sin(t * 0.38 + f.seed * 12) * this.h * 0.018;
-    const c1x = ex - (ex - F[0]) * 0.42;
-    const c1y = ey + sway;
-    const c2x = F[0] - dx * dist * 0.38;
-    const c2y = F[1] - dy * dist * 0.38;
-    let k = 0;
-    for (let i = 0; i < TAIL; i++) {
-      const u = i / TAIL;
-      const v = 1 - u;
-      pts[k++] = v * v * v * ex + 3 * v * v * u * c1x + 3 * v * u * u * c2x + u * u * u * F[0];
-      pts[k++] = v * v * v * ey + 3 * v * v * u * c1y + 3 * v * u * u * c2y + u * u * u * F[1];
-    }
-    const N = f.nodes2d;
-    for (let i = 0; i < n - 1; i++) {
-      const p0 = N[i > 0 ? i - 1 : i];
-      const p1 = N[i];
-      const p2 = N[i + 1];
-      const p3 = N[i + 2 < n ? i + 2 : i + 1];
-      for (let s = 0; s < SEG; s++) {
-        const u = s / SEG;
-        const u2 = u * u;
-        const u3 = u2 * u;
-        pts[k++] = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3);
-        pts[k++] = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3);
+  // Extend each strand's stroke on the mask up to its current head (incremental).
+  updateMask(t) {
+    if (this.maskComplete) return true;
+    const m = this.mctx;
+    const W = this.mask.width;
+    const H = this.mask.height;
+    m.strokeStyle = '#fff';
+    m.lineWidth = MASK_LINE;
+    m.lineCap = 'round';
+    m.lineJoin = 'round';
+    let done = true;
+    m.beginPath();
+    for (const s of this.strands) {
+      const p = this.reduced ? 1 : easeInOut(range(t, s.delay, s.delay + s.duration));
+      if (p < 1) done = false;
+      const head = p * s.len;
+      if (head <= s.drawn) continue;
+      const from = s.drawn;
+      s.drawn = head;
+      let i = 0;
+      while (i < s.cum.length - 2 && s.cum[i + 1] < from) i++;
+      const f0 = clamp((from - s.cum[i]) / Math.max(1e-9, s.cum[i + 1] - s.cum[i]));
+      m.moveTo((s.xs[i] + (s.xs[i + 1] - s.xs[i]) * f0) * W, (s.ys[i] + (s.ys[i + 1] - s.ys[i]) * f0) * H);
+      i++;
+      while (i < s.cum.length && s.cum[i] <= head) {
+        m.lineTo(s.xs[i] * W, s.ys[i] * H);
+        i++;
+      }
+      if (i < s.cum.length) {
+        const f = clamp((head - s.cum[i - 1]) / Math.max(1e-9, s.cum[i] - s.cum[i - 1]));
+        m.lineTo((s.xs[i - 1] + (s.xs[i] - s.xs[i - 1]) * f) * W, (s.ys[i - 1] + (s.ys[i] - s.ys[i - 1]) * f) * H);
       }
     }
-    pts[k++] = N[n - 1][0];
-    pts[k++] = N[n - 1][1];
-    const count = k / 2;
-    const cum = f.cum;
-    cum[0] = 0;
-    for (let i = 1; i < count; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
-    f.count = count;
-    f.len = cum[count - 1];
+    m.stroke();
+    if (done) this.maskComplete = true;
+    return done;
   }
 
-  // Strokes the polyline between arc lengths [from, to] (clamped to [i0, i1] indices).
-  strokeRange(pts, cum, count, from, to, i0 = 0, i1 = count - 1) {
-    const ctx = this.ctx;
-    if (to <= from) return;
-    let i = i0;
-    while (i < i1 && cum[i + 1] < from) i++;
-    if (i >= i1) return;
-    const segStart = (from - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]);
-    const s = clamp(segStart);
-    ctx.moveTo(pts[i * 2] + (pts[i * 2 + 2] - pts[i * 2]) * s, pts[i * 2 + 1] + (pts[i * 2 + 3] - pts[i * 2 + 1]) * s);
-    i++;
-    while (i <= i1 && cum[i] <= to) {
-      ctx.lineTo(pts[i * 2], pts[i * 2 + 1]);
-      i++;
-    }
-    if (i <= i1) {
-      const e = (to - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
-      ctx.lineTo(pts[i * 2 - 2] + (pts[i * 2] - pts[i * 2 - 2]) * e, pts[i * 2 - 1] + (pts[i * 2 + 1] - pts[i * 2 - 1]) * e);
-    }
-  }
-
-  pointAt(f, len, out) {
-    const { pts, cum, count } = f;
+  headPoint(s, t) {
+    const p = easeInOut(range(t, s.delay, s.delay + s.duration));
+    if (p <= 0 || p >= 1) return null;
+    const head = p * s.len;
     let i = 0;
-    while (i < count - 2 && cum[i + 1] < len) i++;
-    const e = clamp((len - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]));
-    out[0] = pts[i * 2] + (pts[i * 2 + 2] - pts[i * 2]) * e;
-    out[1] = pts[i * 2 + 1] + (pts[i * 2 + 3] - pts[i * 2 + 1]) * e;
-    return out;
+    while (i < s.cum.length - 2 && s.cum[i + 1] < head) i++;
+    const f = clamp((head - s.cum[i]) / Math.max(1e-9, s.cum[i + 1] - s.cum[i]));
+    return [s.xs[i] + (s.xs[i + 1] - s.xs[i]) * f, s.ys[i] + (s.ys[i + 1] - s.ys[i]) * f];
   }
 
-  glow(x, y, size, alpha) {
+  glow(sprite, x, y, size, alpha) {
     if (alpha <= 0.004) return;
     this.ctx.globalAlpha = Math.min(1, alpha);
-    this.ctx.drawImage(this.sprite, x - size / 2, y - size / 2, size, size);
+    this.ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
   }
 
-  // ------------------------------------------------------------------ render
   render() {
     const ctx = this.ctx;
-    const { w, h, dpr } = this;
-    const t = this.reduced ? T.end + 4 : this.t;
-    const idle = Math.max(0, t - T.settle);
-    const tier = this.tier;
-    const pose = poseAt(t, { mobile: this.mobile }, this.reduced ? 0 : idle);
-    const view = { ax: pose.ax * w, ay: pose.ay * h, unit: this.unit };
-    const frames = fingerFrames(pose);
-    const flash = this.reduced ? 0 : flashAt(t);
-    const light = lightAt(t);
-    const reveal = revealAt(t);
-    const lp = project(PALM_LIGHT, pose, view, [0, 0, 0]);
-
+    const { w, h, dpr, rect: R } = this;
+    if (!R) return;
+    const t = this.reduced ? T.end + 2 : this.t;
     const phase = this.reduced ? 'settled' : phaseAt(t);
     if (phase !== this.phase) {
       this.phase = phase;
-      if (this.onPhase) this.onPhase(phase, PHASES.indexOf(phase));
+      if (this.onPhase) this.onPhase(phase);
     }
+    const toX = (fx) => R.x + fx * R.w;
+    const toY = (fy) => R.y + fy * R.h;
+    const img = this.reduced ? 1 : imageAt(t);
+    const flash = this.reduced ? 0 : flashAt(t);
+    const light = lightAt(t);
+    const torch = this.reduced ? { beam: 0, sweep: 1, reveal: 1, active: true } : torchAt(t);
+    const px = toX(PALM[0]);
+    const py = toY(PALM[1]);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
+
+    // 1 — the traced strands, uncovering the original graphic along their paths
+    if (img < 1) {
+      this.updateMask(t);
+      const r = this.rctx;
+      r.globalCompositeOperation = 'source-over';
+      r.clearRect(0, 0, this.reveal.width, this.reveal.height);
+      r.drawImage(this.mask, 0, 0);
+      r.globalCompositeOperation = 'source-in';
+      r.drawImage(this.image, 0, 0);
+      ctx.drawImage(this.reveal, R.x, R.y, R.w, R.h);
+      // freshly drawn filaments read slightly brighter than the settled graphic
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.3 * (1 - img);
+      ctx.drawImage(this.reveal, R.x, R.y, R.w, R.h);
+      // leading sparks at each strand's tracing head
+      const sz = Math.max(6, R.w * 0.012);
+      for (const s of this.strands) {
+        const hp = this.headPoint(s, t);
+        if (hp) this.glow(this.sprite, toX(hp[0]), toY(hp[1]), sz, 0.3);
+      }
+    }
+    // 2 — the complete graphic settles in
+    if (img > 0) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = img;
+      ctx.drawImage(this.image, R.x, R.y, R.w, R.h);
+    }
+
     ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = `rgb(${STRAND})`;
-    ctx.fillStyle = 'rgb(246,248,251)';
-
-    // Hand brightness: illuminated by the palm light and flash, dims to let the brand read,
-    // then recedes into an atmospheric element.
-    const revealDim = lerp(1, 0.62, range(t, T.flash + 0.15, T.flash + 0.9));
-    const handA = pose.alpha * revealDim * (1 + light * 0.45 + flash * 0.9);
-    const tailA = lerp(1, 0.5, pose.settle);
-
-    // 1 — free strands: atmosphere travelling right → left
-    const freeN = Math.min(tier.free, this.free.length);
-    ctx.lineWidth = 0.55;
-    for (let i = 0; i < freeN; i++) {
-      const s = this.free[i];
-      const p = easeOut(range(t, s.delay, s.delay + s.duration));
-      if (p <= 0) continue;
-      const ex = w + s.x0;
-      const ey = h * (0.05 + s.y * 0.9);
-      const sx = w * s.stop;
-      const sy = lerp(ey, lp[1], s.bias);
-      const sw = Math.sin(t * 0.32 + s.phase) * h * 0.03 * s.amp;
-      const c1x = lerp(ex, sx, 0.35);
-      const c1y = ey + sw;
-      const c2x = lerp(ex, sx, 0.7);
-      const c2y = sy - sw * 0.6;
-      const pts = s.pts;
-      const end = FREE_PTS - 1;
-      for (let k = 0; k <= end; k++) {
-        const u = (k / end) * p;
-        const v = 1 - u;
-        pts[k * 2] = v * v * v * ex + 3 * v * v * u * c1x + 3 * v * u * u * c2x + u * u * u * sx;
-        pts[k * 2 + 1] = v * v * v * ey + 3 * v * v * u * c1y + 3 * v * u * u * c2y + u * u * u * sy;
-      }
-      const a = s.alpha * lerp(1, 0.38, pose.settle);
-      // fade towards the leading tip
-      const chunks = 4;
-      for (let c = 0; c < chunks; c++) {
-        const k0 = Math.floor((c / chunks) * end);
-        const k1 = Math.floor(((c + 1) / chunks) * end);
-        ctx.globalAlpha = a * (1 - c * 0.22);
-        ctx.beginPath();
-        ctx.moveTo(pts[k0 * 2], pts[k0 * 2 + 1]);
-        for (let k = k0 + 1; k <= k1; k++) ctx.lineTo(pts[k * 2], pts[k * 2 + 1]);
-        ctx.stroke();
-      }
-      if (p < 1) this.glow(pts[end * 2], pts[end * 2 + 1], 7, 0.35 * a * 3);
+    // 3 — the graphic's own light nodes: ignite as the tracing passes, then gently shimmer
+    const ns = Math.max(5, R.w * 0.011);
+    for (const n of this.nodes) {
+      const on = this.reduced ? 1 : range(t, n.delay, n.delay + 0.35);
+      if (on <= 0) continue;
+      const pop = on < 1 ? 1 + Math.sin(on * Math.PI) * 1.4 : 1;
+      const shimmer = 0.32 + 0.18 * Math.sin(t * (1.1 + n.seed) + n.seed * 30);
+      this.glow(this.warm, toX(n.x), toY(n.y), ns * pop, on * (this.reduced ? 0.3 : shimmer) * (1 + light * 0.4));
     }
 
-    // 2 — hand fibers
-    const nF = Math.min(tier.fibers, this.fibers.length);
-    const heads = this.heads || (this.heads = new Float32Array(this.fibers.length));
-    const tmp = [0, 0];
-    for (let i = 0; i < nF; i++) {
-      const f = this.fibers[i];
-      const prog = this.reduced ? 1 : easeInOut(range(t, f.delay, f.delay + f.duration));
-      heads[i] = 0;
-      if (prog <= 0) continue;
-      this.buildFiber(f, frames, pose, view, t);
-      const head = prog * f.len;
-      heads[i] = head;
-      const a = f.alpha * f.depthLight;
-      // tail
-      ctx.lineWidth = 0.6;
-      ctx.globalAlpha = Math.min(1, a * 0.8 * tailA * (1 + flash * 0.5));
-      ctx.beginPath();
-      this.strokeRange(f.pts, f.cum, f.count, 0, Math.min(head, f.cum[TAIL]), 0, TAIL);
-      ctx.stroke();
-      // hand
-      if (head > f.cum[TAIL]) {
-        ctx.lineWidth = f.kind === 'outline' ? 0.85 : 0.7;
-        ctx.globalAlpha = Math.min(1, a * handA);
-        ctx.beginPath();
-        this.strokeRange(f.pts, f.cum, f.count, f.cum[TAIL], head, TAIL, f.count - 1);
-        ctx.stroke();
-      }
-      if (prog < 1) {
-        this.pointAt(f, head, tmp);
-        this.glow(tmp[0], tmp[1], 9, 0.55);
-      }
-      // luminous nodes along the filament
-      for (const nf of f.nodes) {
-        if (prog < nf) continue;
-        this.pointAt(f, nf * f.len, tmp);
-        const na = Math.min(1, 0.4 * handA * (0.7 + 0.3 * Math.sin(t * 1.3 + f.seed * 40)));
-        this.glow(tmp[0], tmp[1], 6, na);
-        ctx.globalAlpha = na;
-        ctx.fillRect(tmp[0] - 0.6, tmp[1] - 0.6, 1.2, 1.2);
-      }
-    }
-
-    // 3 — interconnecting filaments
-    ctx.lineWidth = 0.45;
-    const nL = Math.min(tier.links, this.links.length);
-    for (let i = 0; i < nL; i++) {
-      const L = this.links[i];
-      if (L.a >= nF || L.b >= nF) continue;
-      const fa = this.fibers[L.a];
-      const fb = this.fibers[L.b];
-      const la = fa.cum[TAIL + L.ka * SEG];
-      const lb = fb.cum[TAIL + L.kb * SEG];
-      const ready = Math.min(heads[L.a] - la, heads[L.b] - lb);
-      if (ready <= 0) continue;
-      const pa = fa.nodes2d[L.ka];
-      const pb = fb.nodes2d[L.kb];
-      ctx.globalAlpha = Math.min(1, L.alpha * handA * clamp(ready / (this.unit * 0.4)));
-      ctx.beginPath();
-      ctx.moveTo(pa[0], pa[1]);
-      ctx.quadraticCurveTo((pa[0] + pb[0]) / 2 + (pa[1] - pb[1]) * 0.2, (pa[1] + pb[1]) / 2 + (pb[0] - pa[0]) * 0.2, pb[0], pb[1]);
-      ctx.stroke();
-    }
-
-    if (!this.reduced) {
-      // 4 — energy travelling along the strands into the palm
-      if (t > T.lightStart && t < T.flash + 0.4) {
-        ctx.lineWidth = 1.05;
-        for (let i = 0; i < nF; i++) {
-          const f = this.fibers[i];
-          const s = T.lightStart + 0.2 + f.pulseDelay;
-          const p = easeIn(range(t, s, s + 0.95));
-          if (p <= 0 || p >= 1) continue;
-          const target = f.cum[TAIL + 2 * SEG] || f.len;
-          const pos = p * target;
-          ctx.globalAlpha = 0.55 * Math.sin(p * Math.PI);
-          ctx.beginPath();
-          this.strokeRange(f.pts, f.cum, f.count, pos - this.unit * 0.45, pos);
-          ctx.stroke();
-        }
-      }
-      // ambient pulses once settled
-      if (t > T.settle) {
-        if (t > this.nextIdlePulse && this.idlePulses.length < 4) {
-          this.idlePulses.push({ i: Math.floor(Math.random() * nF), s: t, d: 2.2 + Math.random() * 1.6 });
-          this.nextIdlePulse = t + 0.5 + Math.random() * 0.9;
-        }
-        ctx.lineWidth = 0.9;
-        this.idlePulses = this.idlePulses.filter((P) => {
-          const p = (t - P.s) / P.d;
-          if (p >= 1) return false;
-          const f = this.fibers[P.i];
-          if (!f || !f.len) return false;
-          const pos = easeInOut(p) * f.len;
-          ctx.globalAlpha = 0.3 * Math.sin(p * Math.PI) * pose.alpha;
-          ctx.beginPath();
-          this.strokeRange(f.pts, f.cum, f.count, pos - this.unit * 0.35, pos);
-          ctx.stroke();
-          return true;
-        });
-      }
-
-      // 5 — particles converging into the palm, then released by the flash
-      if (t > T.lightStart - 0.2 && t < T.flash + 1.6) {
-        const nP = Math.min(tier.particles, this.particles.length);
-        for (let i = 0; i < nP; i++) {
-          const q = this.particles[i];
-          const c = easeIn(range(t, T.lightStart - 0.2 + q.delay, T.flash - 0.05));
-          let r = q.r * (1 - c) + 0.03;
-          let a = (0.15 + 0.7 * c) * clamp((t - T.lightStart + 0.2 - q.delay) * 2);
-          if (t > T.flash) {
-            const d = t - T.flash;
-            r = 0.03 + d * q.out;
-            a = 0.9 * Math.exp(-d * 2.6);
-          }
-          const ang = q.a + q.spin * c;
-          const x = lp[0] + Math.cos(ang) * r * this.unit;
-          const y = lp[1] + Math.sin(ang) * r * this.unit * 0.7;
-          ctx.globalAlpha = Math.min(1, a);
-          ctx.fillRect(x - q.size / 2, y - q.size / 2, q.size, q.size);
-        }
-      }
-    }
-
-    // 6 — the light in the palm, and the controlled flash
+    // 4 — light forming in the palm, the flash, and the torch beam
     if (light > 0) {
-      const u = this.unit;
-      this.glow(lp[0], lp[1], u * (0.5 + 1.6 * light), 0.5 * light);
-      this.glow(lp[0], lp[1], u * (0.12 + 0.18 * light), 0.9 * light);
-      ctx.globalAlpha = Math.min(1, light * 1.2);
+      const u = R.w;
+      this.glow(this.sprite, px, py, u * (0.08 + 0.32 * light), 0.55 * light);
+      this.glow(this.warm, px, py, u * (0.03 + 0.05 * light), 0.95 * light);
+      ctx.globalAlpha = Math.min(1, light * 1.3);
+      ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.arc(lp[0], lp[1], 0.8 + light * 1.8, 0, Math.PI * 2);
+      ctx.arc(px, py, 1 + light * 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
     if (flash > 0.002) {
-      const u = this.unit;
-      this.glow(lp[0], lp[1], u * (1.2 + 4.2 * flash), 0.62 * flash);
-      // anamorphic horizontal streak — restrained, monochrome
-      ctx.globalAlpha = 0.5 * flash;
-      const sw = Math.min(w * 0.9, u * (3 + 7 * flash));
-      ctx.drawImage(this.sprite, lp[0] - sw / 2, lp[1] - 3, sw, 6);
+      this.glow(this.sprite, px, py, R.w * (0.25 + 1.1 * flash), 0.65 * flash);
+      ctx.globalAlpha = 0.45 * flash;
+      const sw = Math.min(w, R.w * (0.6 + 1.6 * flash));
+      ctx.drawImage(this.sprite, px - sw / 2, py - 2.5, sw, 5);
+    }
+    let spot = null;
+    if (this.target && torch.active) {
+      const T0 = this.target;
+      const sx = lerp(T0.x - T0.w * 0.08, T0.x + T0.w * 1.04, torch.sweep);
+      const sy = T0.y + T0.h * 0.45;
+      const sr = Math.max(T0.h * 1.25, T0.w * 0.17);
+      spot = { x: sx - T0.x, y: sy - T0.y, r: lerp(sr, Math.hypot(T0.w, T0.h) * 1.3, torch.reveal) };
+      if (torch.beam > 0.01) {
+        // soft cone from the palm to the pool of light on the name
+        const dx = sx - px;
+        const dy = sy - py;
+        const d = Math.hypot(dx, dy) || 1;
+        const nx = -dy / d;
+        const ny = dx / d;
+        // layered wedges give the cone soft, volumetric edges
+        const g = ctx.createLinearGradient(px, py, sx, sy);
+        g.addColorStop(0, 'rgba(240,238,252,.2)');
+        g.addColorStop(0.35, 'rgba(228,226,244,.07)');
+        g.addColorStop(1, 'rgba(222,222,240,.035)');
+        ctx.fillStyle = g;
+        for (const [k, a] of [[0.35, 0.55], [0.6, 0.4], [0.85, 0.3], [1.15, 0.2]]) {
+          const spread = sr * k;
+          ctx.globalAlpha = torch.beam * a;
+          ctx.beginPath();
+          ctx.moveTo(px + nx * 1.5, py + ny * 1.5);
+          ctx.lineTo(sx + nx * spread, sy + ny * spread);
+          ctx.lineTo(sx - nx * spread, sy - ny * spread);
+          ctx.lineTo(px - nx * 1.5, py - ny * 1.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // pool of light behind the letters
+        this.glow(this.sprite, sx, sy, sr * 2.6, 0.22 * torch.beam);
+      }
     }
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    if (this.onFrame) this.onFrame({ t, light: { x: lp[0], y: lp[1] }, reveal, pose, mobile: this.mobile });
+    if (this.onFrame) this.onFrame({ t, spot, torch });
   }
 }
