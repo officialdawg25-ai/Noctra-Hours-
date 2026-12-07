@@ -142,3 +142,5 @@
 @media (max-width:1100px){.cap-visual-large .cv{transform:translate(-50%,-46%) scale(1.25)}}
 @media (max-width:900px){.cap-visual-large .cv{transform:translate(-50%,-46%) scale(1.05)}}
 @media (max-width:420px){.cap-visual-large .cv{transform:translate(-50%,-46%) scale(.92)}}
+.cv-sheet strong,.cv-sheet small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-sheet>div{min-width:0}

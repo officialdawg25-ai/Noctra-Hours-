@@ -75,10 +75,10 @@ html.scroll-fx .why-grid > div[data-story-reveal].is-in::before { transform: non
     padding-bottom: 60px;
   }
   html.scroll-fx .process-track[data-pinned] .process-stage { position: relative; }
-  html.scroll-fx .process-track[data-pinned] .process-grid { grid-template-columns: repeat(6, 1fr); }
+  html.scroll-fx .process-track[data-pinned] .process-grid { grid-template-columns: repeat(7, 1fr); }
   html.scroll-fx .process-track[data-pinned] .process-grid > div {
     min-height: 210px;
-    padding: 24px 22px;
+    padding: 24px 18px;
     position: relative;
     transition: background .8s ease;
   }
