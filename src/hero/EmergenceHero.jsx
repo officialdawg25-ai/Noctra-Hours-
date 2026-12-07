@@ -46,8 +46,9 @@ export default function EmergenceHero() {
         return;
       }
       lit.style.opacity = '1';
-      lit.style.setProperty('--mx', `${spot.x.toFixed(1)}px`);
-      lit.style.setProperty('--my', `${spot.y.toFixed(1)}px`);
+      // The lit layer is padded by 40px so the text glow is never clipped.
+      lit.style.setProperty('--mx', `${(spot.x + 40).toFixed(1)}px`);
+      lit.style.setProperty('--my', `${(spot.y + 40).toFixed(1)}px`);
       lit.style.setProperty('--mr', `${spot.r.toFixed(1)}px`);
     };
 
@@ -107,12 +108,7 @@ export default function EmergenceHero() {
     if (engineRef.current) engineRef.current.seek(T.settle + 0.6);
     else if (sectionRef.current) { sectionRef.current.dataset.mode = 'static'; sectionRef.current.dataset.phase = 'settled'; }
   };
-  const scrollOn = () => {
-    const s = sectionRef.current;
-    if (!s) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: s.offsetTop + s.offsetHeight, behavior: reduced ? 'auto' : 'smooth' });
-  };
+
 
   return (
     <section ref={sectionRef} className="emergence" data-phase="dark" aria-labelledby="emergence-title">
@@ -136,13 +132,10 @@ export default function EmergenceHero() {
         <p className="emergence-sub">Strategy, design and engineering for digital experiences built to move your business forward.</p>
         <div className="emergence-actions">
           <a href="/contact" className="button">Start a project <span>↗</span></a>
-          <a href="/services" className="text-link">Explore our capabilities <span>↗</span></a>
+          <a href="/services" className="text-link">Explore our capabilities</a>
         </div>
       </div>
       <button type="button" className="emergence-skip" onClick={skip}>Skip intro</button>
-      <button type="button" className="emergence-scroll" onClick={scrollOn} aria-label="Scroll to continue">
-        <span>SCROLL</span><i aria-hidden="true" />
-      </button>
     </section>
   );
 }

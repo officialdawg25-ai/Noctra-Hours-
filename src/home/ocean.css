@@ -1,0 +1,49 @@
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.ocean-intention{position:relative;background:#02040a;color:#f5f6f8;border-top:1px solid rgba(255,255,255,.08)}
+.ocean-intention[data-mode="scroll"] .ocean-track{height:560vh}
+.ocean-stage{position:relative;overflow:hidden;isolation:isolate}
+.ocean-intention[data-mode="scroll"] .ocean-stage{position:sticky;top:0;height:100vh;height:100svh}
+.ocean-canvas,.ocean-fallback{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ocean-canvas{z-index:0}
+.ocean-fallback{z-index:0;display:none;background:
+  radial-gradient(60% 18% at 50% 60%,rgba(120,170,255,.22),transparent 70%),
+  linear-gradient(to bottom,#03060d 0%,#071226 58%,#0a2140 61%,#04101f 100%)}
+.ocean-stage[data-ocean="fallback"] .ocean-canvas{display:none}
+.ocean-stage[data-ocean="fallback"] .ocean-fallback{display:block}
+/* a soft shade behind the copy keeps it readable over moving light */
+.ocean-stage::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 45% at 50% 34%,rgba(2,4,10,.55),transparent 75%),linear-gradient(to bottom,rgba(2,4,10,.6),transparent 30%)}
+
+.ocean-scenes{position:absolute;inset:0;z-index:2}
+.ocean-scene{position:absolute;left:0;right:0;top:12vh;top:12svh;padding:0 clamp(22px,5vw,76px);text-align:center;will-change:transform,opacity}
+.ocean-eyebrow{display:block;font:10px 'JetBrains Mono';letter-spacing:.22em;text-transform:uppercase;color:rgba(214,226,246,.66);margin-bottom:26px}
+.ocean-title{font:500 clamp(44px,7.6vw,112px)/1 'Space Grotesk';letter-spacing:-.045em;margin:0 auto;max-width:1100px;text-wrap:balance;color:#f6f7fa}
+.ocean-title-opening{font-size:clamp(50px,8.4vw,124px)}
+.ocean-body{max-width:640px;margin:28px auto 0;font-size:clamp(15px,1.3vw,18px);line-height:1.75;color:rgba(222,229,240,.74)}
+.ocean-word{display:inline-block;white-space:nowrap}
+.ocean-word+.ocean-word{margin-left:.24em}
+.ocean-letter{display:inline-block;position:relative}
+.ocean-letter>span{display:inline-block;transform-origin:50% 60%;will-change:transform}
+.ocean-letter>span.is-falling{
+  color:#eef4ff;text-shadow:0 0 18px rgba(139,184,255,.35);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--wl,9999px),rgba(0,0,0,.62) calc(var(--wl,9999px) + 1px),rgba(0,0,0,.25) calc(var(--wl,9999px) + .55em),transparent calc(var(--wl,9999px) + 1.1em));
+  mask-image:linear-gradient(to bottom,#000 0,#000 var(--wl,9999px),rgba(0,0,0,.62) calc(var(--wl,9999px) + 1px),rgba(0,0,0,.25) calc(var(--wl,9999px) + .55em),transparent calc(var(--wl,9999px) + 1.1em));
+}
+
+.ocean-dots{position:absolute;z-index:3;right:clamp(14px,2.4vw,34px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px}
+.ocean-dots button{width:28px;height:28px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
+.ocean-dots button span{width:6px;height:6px;border-radius:50%;background:rgba(230,236,246,.28);transition:background .3s,transform .3s}
+.ocean-dots button.active span{background:#cfe0ff;transform:scale(1.35)}
+.ocean-dots button:hover span,.ocean-dots button:focus-visible span{background:#fff}
+
+/* Static presentation: reduced motion, or the animation could not start. */
+.ocean-intention[data-mode="static"] .ocean-stage{padding:110px 0 300px}
+.ocean-intention[data-mode="static"] .ocean-scenes{position:relative;display:grid;gap:80px}
+.ocean-intention[data-mode="static"] .ocean-scene{position:relative;top:auto}
+.ocean-intention[data-mode="static"] .ocean-title,.ocean-intention[data-mode="static"] .ocean-title-opening{font-size:clamp(38px,5vw,72px)}
+
+@media (max-width:700px){
+  .ocean-intention[data-mode="scroll"] .ocean-track{height:520vh}
+  .ocean-scene{top:14vh;top:14svh}
+  .ocean-dots{right:6px}
+}
