@@ -12,7 +12,7 @@
 .idea-line.is-current .idea-line-lit{color:#fff}
 .idea-final{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 6vw;pointer-events:none}
 .idea-final.is-live{pointer-events:auto}
-.idea-final h2{font:500 clamp(46px,7.4vw,108px)/1.02 'Space Grotesk';letter-spacing:-.045em;margin:0 0 26px;max-width:1100px}
+.idea-final h2{font:500 clamp(38px,6vw,92px)/1.03 'Space Grotesk';letter-spacing:-.045em;margin:0 0 26px;max-width:1100px}
 .idea-final h2 span{color:#8bb8ff}
 .idea-final>p{max-width:580px;font-size:clamp(15px,1.3vw,18px);line-height:1.75;color:#a9b0bc;margin:0 0 38px}
 .idea-actions{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
@@ -27,3 +27,5 @@
   .idea-line{font-size:clamp(24px,7.4vw,34px)}
   .idea-actions{flex-direction:column;gap:20px}
 }
+
+.idea-kicker{font:500 11px/1 'Space Grotesk';letter-spacing:.24em;text-transform:uppercase;color:#7f8794;margin:0 0 22px}

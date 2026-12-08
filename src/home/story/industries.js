@@ -1,0 +1,78 @@
+// Industry illustrations. These describe common situations in each sector and
+// the kind of infrastructure that can address them. They are not client case
+// studies and make no claims about results.
+
+export const INDUSTRIES = [
+  {
+    id: 'hospitality',
+    name: 'Hospitality & food services',
+    challenge: 'Menus, orders, bookings, promotions, customer enquiries and staff communication are handled across different channels at once — usually during the busiest hours.',
+    expectations: 'Customers expect to see an up-to-date menu, order or book quickly, and know when their order is ready.',
+    stack: ['Website', 'Digital menu', 'Ordering system', 'WhatsApp integration', 'Operations management'],
+    integrations: 'Payment gateway, messaging notifications, kitchen or order display, accounting export.',
+    benefits: 'A more connected customer journey, fewer missed or mistyped orders, and a structured way to handle busy periods.',
+  },
+  {
+    id: 'retail',
+    name: 'Retail & e-commerce',
+    challenge: 'Stock is tracked in one place, sold in several, and orders arrive through social media messages that someone has to reconcile by hand.',
+    expectations: 'Customers expect accurate availability, a simple checkout and clear delivery or collection information.',
+    stack: ['Online store', 'Payment integration', 'Inventory workflow', 'Order notifications', 'Sales reporting'],
+    integrations: 'Payment gateway, courier or delivery booking, messaging, accounting software.',
+    benefits: 'Orders that arrive complete, stock that matches reality more closely, and less time spent confirming payments.',
+  },
+  {
+    id: 'professional',
+    name: 'Professional services',
+    challenge: 'Enquiries, client documents, appointments and follow-ups are spread across email, phone calls and personal calendars.',
+    expectations: 'Clients expect to understand your services, book a consultation easily and know what happens next.',
+    stack: ['Website', 'Enquiry & booking', 'Client portal', 'Document requests', 'Automated reminders'],
+    integrations: 'Calendar, email, e-signature or document storage, invoicing.',
+    benefits: 'A more professional first impression, fewer scheduling back-and-forths, and client information kept in one secure place.',
+  },
+  {
+    id: 'education',
+    name: 'Education & learning',
+    challenge: 'Applications, registrations, payments, timetables and communication with learners or parents are run through paper forms and group chats.',
+    expectations: 'Learners and parents expect to apply online, find information quickly and receive timely updates.',
+    stack: ['Website', 'Online applications', 'Learner portal', 'Payment tracking', 'Notifications'],
+    integrations: 'Payment gateway, email and messaging, document storage.',
+    benefits: 'Applications captured completely the first time, clearer communication, and records that are easier to manage.',
+  },
+  {
+    id: 'health',
+    name: 'Health & wellness businesses',
+    challenge: 'Appointments, reminders, intake forms and client history are managed by phone and paper, and sensitive information needs careful handling.',
+    expectations: 'Clients expect to book easily, receive reminders and trust that their information is handled responsibly.',
+    stack: ['Website', 'Appointment booking', 'Digital intake forms', 'Reminders', 'Client records'],
+    integrations: 'Calendar, messaging reminders, payments. Data handling is scoped with privacy obligations in mind.',
+    benefits: 'Fewer missed appointments, less paperwork at the front desk, and better-organised client information.',
+  },
+  {
+    id: 'property',
+    name: 'Property & accommodation',
+    challenge: 'Availability, booking requests, guest or tenant communication, maintenance requests and payments are tracked in separate places.',
+    expectations: 'Guests and tenants expect to see availability, book or apply online, and report issues without chasing anyone.',
+    stack: ['Website', 'Availability & booking', 'Guest or tenant portal', 'Maintenance requests', 'Payment tracking'],
+    integrations: 'Payment gateway, calendar sync, messaging, accounting.',
+    benefits: 'Fewer double bookings, a clear record of requests, and less time spent on routine communication.',
+  },
+  {
+    id: 'agriculture',
+    name: 'Agriculture & industrial businesses',
+    challenge: 'Job cards, inspections, stock, deliveries and field reports move on paper between the field, the yard and the office.',
+    expectations: 'Buyers and partners expect reliable information, clear orders and dependable communication.',
+    stack: ['Business website', 'Digital job cards', 'Field data capture', 'Stock & delivery tracking', 'Reporting'],
+    integrations: 'Accounting, messaging, mapping or location data where needed.',
+    benefits: 'Information captured where the work happens, fewer lost forms, and a clearer view of operations from the office.',
+  },
+  {
+    id: 'startups',
+    name: 'Startups & growing ventures',
+    challenge: 'The business is changing quickly: an idea needs testing, a first version needs launching, and early decisions shape what comes later.',
+    expectations: 'Early customers expect a product that works and a business that feels credible — even at an early stage.',
+    stack: ['Launch website', 'Minimum viable product', 'Customer accounts', 'Analytics', 'Scalable foundations'],
+    integrations: 'Payments, email, analytics, and the services the product depends on.',
+    benefits: 'A focused first version, learning from real use, and foundations that can grow instead of being rebuilt.',
+  },
+];

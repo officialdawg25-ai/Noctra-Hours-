@@ -144,3 +144,31 @@
 @media (max-width:420px){.cap-visual-large .cv{transform:translate(-50%,-46%) scale(.92)}}
 .cv-sheet strong,.cv-sheet small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cv-sheet>div{min-width:0}
+/* Business process digitisation: a form flowing through approval stages. */
+.cv-form{position:absolute;left:7%;top:12%;width:44%;bottom:10%;border-radius:12px;background:#0f141c;border:1px solid rgba(255,255,255,.1);padding:12px 12px 10px}
+.cv-form-title{display:block;font:600 9px 'Space Grotesk';color:#e9edf5;margin-bottom:8px}
+.cv-form label{display:block;margin-bottom:7px}
+.cv-form label i{display:block;width:36%;height:3px;border-radius:2px;background:rgba(255,255,255,.22);margin-bottom:4px}
+.cv-form label p{height:11px!important;width:100%!important;border-radius:5px!important;background:#18202c!important;border:1px solid rgba(255,255,255,.08);margin:0!important}
+.cv-check{display:flex;align-items:center;gap:6px;margin:6px 0 9px}
+.cv-check b{width:8px;height:8px;border-radius:2px;background:#8bb8ff}
+.cv-check p{margin:0!important}
+.cv-process .cv-cta{display:inline-block}
+.cv-flow{position:absolute;right:7%;top:14%;width:36%;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.cv-flow li{display:flex;align-items:center;gap:8px;font:8px 'JetBrains Mono';letter-spacing:.04em;color:#8c94a2;padding:7px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:#121822;animation:cv-step 3.6s ease-in-out infinite}
+.cv-flow li b{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+@keyframes cv-step{0%,18%{color:#8c94a2;border-color:rgba(255,255,255,.1)}25%,70%{color:#dfe9ff;border-color:rgba(139,184,255,.75);background:#16233a}100%{color:#8c94a2}}
+.cv-bell{position:absolute;right:7%;bottom:10%;font:7.5px 'JetBrains Mono';letter-spacing:.06em;color:#8fd3b5;padding:6px 9px;border-radius:20px;background:rgba(143,211,181,.08);border:1px solid rgba(143,211,181,.35);animation:cv-bell 3.6s ease-in-out infinite}
+@keyframes cv-bell{0%,70%{opacity:.25}80%,100%{opacity:1}}
+
+/* Systems integration: tools exchanging data through an API. */
+.cv-integrate svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cv-integrate line{stroke:rgba(139,184,255,.38);stroke-width:.4;vector-effect:non-scaling-stroke}
+.cv-packet{fill:#8bb8ff;animation:cv-packet 2.2s ease-in-out infinite;transform-box:view-box}
+@keyframes cv-packet{0%{transform:translate(var(--x),var(--y));opacity:0}15%{opacity:1}50%{transform:translate(0,0);opacity:1}85%{opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}
+.cv-tool{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;font:8px 'JetBrains Mono';letter-spacing:.04em;color:#cfd6e2;padding:7px 10px;border-radius:10px;background:#141a24;border:1px solid rgba(255,255,255,.12);white-space:nowrap}
+.cv-tool i{width:6px;height:6px;border-radius:2px;background:#8bb8ff;opacity:.8}
+.cv-api{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:14px;background:linear-gradient(160deg,#21324f,#121a28);border:1px solid rgba(139,184,255,.6);box-shadow:0 0 34px rgba(139,184,255,.25);text-align:center}
+.cv-api b{display:block;font:600 12px 'Space Grotesk';color:#fff;letter-spacing:.08em}
+.cv-api small{display:block;font:7px 'JetBrains Mono';color:#8fd3b5;margin-top:3px;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){.cv-flow li,.cv-bell,.cv-packet{animation:none}.cv-packet{opacity:0}}

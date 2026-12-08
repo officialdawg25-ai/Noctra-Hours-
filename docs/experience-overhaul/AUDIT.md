@@ -47,3 +47,25 @@ Labels: **VERIFIED** (built and checked in a browser) · **PARTIALLY VERIFIED** 
 2. **Package pricing.** The brief lists R3,500 / R5,500 / R8,500 / R12,000+ and R250 / R450 / R750 / R1,200+, but nothing in the site or repository says what each tier includes. Only the two published "from" prices are shown. Supply the tier names and inclusions to add a package table.
 3. **Native iOS / store-published apps.** These aren't in the current offering, so they aren't claimed. Confirm if they should be.
 4. **Skills.** `brief2motion` and `3D Frontend` could not be installed in this environment. `scroll-experience` was installed and followed.
+
+---
+
+## Digital experience evolution — status (2026-12-08)
+
+Labels: VERIFIED (checked in a browser or test), PARTIAL, PROPOSED, BLOCKED, INFERRED.
+
+| Area | Status | Notes |
+|---|---|---|
+| Logo from supplied artwork | VERIFIED | Bird and wordmark traced to vector (`src/brand/logoData.js`); used in header, footer, splash, favicon, share image. |
+| Splash with flapping bird | VERIFIED | Pieces assemble, about four wing beats, bird lifts away into the hero. Once per session, home only, skippable (button, Esc/Enter/Space), reduced-motion variant, hard time limit. |
+| 01 Descent hero | VERIFIED | WebGL clouds, branded aircraft, descent to ground; reversible, scroll-scrubbed. Falls back to poster frames (slow device/network, WebGL loss) or a static hero (reduced motion). |
+| 02–11 sections | VERIFIED | Reality, Opportunity, Capabilities (7), Connected infrastructure, Industries (illustrative, labelled), Process (7 stages), Ecosystem, Principles, Beyond launch, Insights preview. |
+| 12 Start a project | PARTIAL | New fields, validation, Turnstile, honeypot, rate limiting, real API. Live submission depends on server secrets that are not configured; the form says so and never shows a false success. |
+| Ecosystem venture details | BLOCKED | Only Noctra Hours has a profile. VYBE, The CozyWash, DAWG Clothing, Ocean Breeze, AI Pulse Grow and Learnora are listed by name only until their relationship, status and public material are confirmed. |
+| Social links, public email | BLOCKED | Not configured; the footer shows them automatically once set as environment variables. |
+| Enquiry DB schema | INFERRED | Table schema is not in the repo. New project types map to the existing stored service values server-side; the exact type, unlisted industries and additional information are kept in the description. No schema change. |
+| Insights | VERIFIED | 14 articles, 5 categories, filter, article pages, related links, Article JSON-LD, sitemap entries. No statistics were invented. |
+| Navigation / footer | VERIFIED | Studio, Capabilities, Industries, Work, Insights plus Start a project; fullscreen menu with focus trap and Esc. |
+| SEO | VERIFIED | Unique titles and descriptions, canonical, OG/Twitter, JSON-LD; per-route static heads written at build (`tools/prerender/head.mjs`); sitemap covers 28 routes. |
+| Testing | VERIFIED | 236 Playwright checks at 1440/1280/768/390/360: routes, single h1, overflow, alt text, internal links, mobile menu, form validation, splash, anchors, reverse scroll, refresh mid-page, reduced motion, slow network, console errors. 15 unit tests. |
+| Competitive research | PARTIAL | Fantasy and IDEO returned no usable results (see COMPETITIVE.md). |

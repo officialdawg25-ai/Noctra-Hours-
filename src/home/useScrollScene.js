@@ -47,7 +47,12 @@ export function useScrollScene(trackRef, onProgress, { enabled = true, scrub = 0
         onUpdate: () => onProgress(state.p),
         scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub },
       });
-      onProgress(0);
+      // Start from wherever the page already is (refresh mid-page, direct link).
+      const st = tween.scrollTrigger;
+      const p0 = st ? st.progress : 0;
+      state.p = p0;
+      tween.progress(p0);
+      onProgress(p0);
     }).catch(() => {});
     return () => {
       cancelled = true;

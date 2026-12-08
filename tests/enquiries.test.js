@@ -42,11 +42,13 @@ test('public configuration ignores unsafe social URLs', async () => {
 import { onRequest as getSitemap } from '../functions/sitemap.xml.js';
 import { onRequest as getRobots } from '../functions/robots.txt.js';
 
-test('sitemap lists all thirteen planned routes using configured canonical origin', async () => {
+test('sitemap lists every route, including industries and each insights article, using configured canonical origin', async () => {
   const response=await getSitemap({request:new Request('https://preview.noctra-hours.pages.dev/sitemap.xml'),env:{PUBLIC_SITE_URL:'https://noctra-hours.pages.dev'}});
   const xml=await response.text();
   assert.equal(response.headers.get('content-type').includes('application/xml'),true);
-  assert.equal((xml.match(/<url>/g)||[]).length,13);
+  assert.equal((xml.match(/<url>/g)||[]).length,28);
+  assert.equal(xml.includes('https://noctra-hours.pages.dev/industries'),true);
+  assert.equal(xml.includes('https://noctra-hours.pages.dev/insights/understanding-cloud-hosting'),true);
   assert.equal(xml.includes('https://noctra-hours.pages.dev/services/web-development'),true);
   assert.equal(xml.includes('preview.noctra-hours.pages.dev'),false);
 });
@@ -56,4 +58,32 @@ test('robots file points crawlers to the configured sitemap', async () => {
   const body=await response.text();
   assert.equal(body.includes('Disallow: /api/'),true);
   assert.equal(body.includes('Sitemap: https://noctra-hours.pages.dev/sitemap.xml'),true);
+});
+
+test('enquiry endpoint still fails closed for the new project types without secrets', async () => {
+  const response=await onRequestPost({request:new Request('https://noctra-hours.pages.dev/api/enquiries',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({project_type:'Application development'})}),env:{}});
+  assert.equal(response.status,503);
+});
+
+test('new project types map to stored service values and keep the detail in the description', async () => {
+  const env={SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'k',TURNSTILE_SECRET_KEY:'t',TURNSTILE_SITE_KEY:'s',TURNSTILE_ALLOWED_HOSTNAMES:'noctra-hours.pages.dev',RATE_LIMIT_HASH_SECRET:'x'.repeat(40),ALLOWED_ORIGIN:'https://noctra-hours.pages.dev',RESEND_API_KEY:'r',NOTIFICATION_EMAIL:'n@example.com',FROM_EMAIL:'f@example.com'};
+  const realFetch=globalThis.fetch;let stored=null;
+  globalThis.fetch=async(url,init)=>{
+    url=String(url);
+    if(url.includes('consume_enquiry_rate_limit')) return new Response('true',{status:200});
+    if(url.includes('siteverify')) return new Response(JSON.stringify({success:true,hostname:'noctra-hours.pages.dev'}),{status:200});
+    if(url.includes('project_enquiries')){stored=JSON.parse(init.body);return new Response('',{status:201});}
+    return new Response('{}',{status:200});
+  };
+  try{
+    const body={full_name:'Test Person',email:'person@example.com',project_type:'Systems integration & automation',industry:'Education & learning',project_description:'We need our booking tool to talk to our accounting package.',additional_information:'Currently using spreadsheets.',privacy_consent:true,preferred_contact_method:'Email',turnstile_token:'tok'};
+    const response=await onRequestPost({request:new Request('https://noctra-hours.pages.dev/api/enquiries',{method:'POST',headers:{'content-type':'application/json',Origin:'https://noctra-hours.pages.dev','CF-Connecting-IP':'1.2.3.4'},body:JSON.stringify(body)}),env});
+    assert.equal(response.status,200);
+    assert.equal(stored.service_required,'Digital systems');
+    assert.equal(stored.industry,null);
+    assert.ok(stored.project_description.startsWith('Project type: Systems integration & automation\nIndustry: Education & learning'));
+    assert.ok(stored.project_description.includes('Additional information:\nCurrently using spreadsheets.'));
+    const bad=await onRequestPost({request:new Request('https://noctra-hours.pages.dev/api/enquiries',{method:'POST',headers:{'content-type':'application/json',Origin:'https://noctra-hours.pages.dev','CF-Connecting-IP':'1.2.3.4'},body:JSON.stringify({...body,project_type:'Rocket science'})}),env});
+    assert.equal(bad.status,400);
+  } finally { globalThis.fetch=realFetch; }
 });

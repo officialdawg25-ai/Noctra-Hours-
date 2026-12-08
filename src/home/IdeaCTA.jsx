@@ -57,7 +57,7 @@ export default function IdeaCTA({ config = {} }) {
   useEffect(() => { if (mode === 'scroll') render(0); }, [mode, render]);
 
   return (
-    <section className="idea" data-mode={mode} aria-labelledby="idea-title">
+    <section className="idea" id="start" data-mode={mode} aria-labelledby="idea-title">
       <div className="idea-track" ref={trackRef}>
         <div className="idea-stage" ref={stageRef}>
           <div className="idea-light" aria-hidden="true" />
@@ -70,8 +70,9 @@ export default function IdeaCTA({ config = {} }) {
             ))}
           </div>
           <div className="idea-final" ref={finalRef}>
-            <h2 id="idea-title">Have an idea worth building<span>?</span></h2>
-            <p>Tell us about your business and what you want to build. We will help you work out the right solution, scope it clearly, and build it properly.</p>
+            <p className="idea-kicker">12 — Start a project</p>
+            <h2 id="idea-title">Let's build what your business needs next<span>.</span></h2>
+            <p>Tell us about your business, what you're trying to achieve and where technology could make a difference.</p>
             <div className="idea-actions">
               <a className="button" href="/contact">Start a project <span>↗</span></a>
               {config.whatsappUrl && <a className="text-link" href={config.whatsappUrl} target="_blank" rel="noreferrer">Message us on WhatsApp</a>}

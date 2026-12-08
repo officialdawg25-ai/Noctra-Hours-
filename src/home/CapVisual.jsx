@@ -116,7 +116,43 @@ function Native() {
   );
 }
 
-const MAP = { web: Web, commerce: Commerce, systems: Systems, care: Care, apps: Apps, pwa: Pwa, native: Native };
+function Process() {
+  const steps = ['Submitted', 'Reviewed', 'Approved', 'Recorded'];
+  return (
+    <div className="cv cv-process">
+      <div className="cv-form">
+        <span className="cv-form-title">Request form</span>
+        <label><i /><p /></label>
+        <label><i /><p className="short" /></label>
+        <label><i /><p /></label>
+        <div className="cv-check"><b /><p className="short" /></div>
+        <em className="cv-cta">Submit</em>
+      </div>
+      <ol className="cv-flow">
+        {steps.map((s, i) => <li key={s} style={{ animationDelay: i * 0.9 + 's' }}><b />{s}</li>)}
+      </ol>
+      <span className="cv-bell">Team notified</span>
+    </div>
+  );
+}
+
+function Integrate() {
+  const tools = [['Website', 14, 20], ['Payments', 86, 20], ['CRM', 14, 80], ['Messaging', 86, 80], ['Accounting', 50, 92]];
+  return (
+    <div className="cv cv-integrate">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {tools.map(([n, x, y]) => <line key={n} x1={x} y1={y} x2="50" y2="48" />)}
+        {tools.map(([n, x, y], i) => (
+          <circle key={n + 'd'} r="1.2" className="cv-packet" style={{ '--x': x - 50 + '%', '--y': y - 48 + '%', animationDelay: i * 0.45 + 's' }} cx="50" cy="48" />
+        ))}
+      </svg>
+      {tools.map(([n, x, y]) => <span key={n} className="cv-tool" style={{ left: x + '%', top: y + '%' }}><i />{n}</span>)}
+      <div className="cv-api"><b>API</b><small>in sync</small></div>
+    </div>
+  );
+}
+
+const MAP = { web: Web, commerce: Commerce, systems: Systems, care: Care, apps: Apps, pwa: Pwa, native: Native, process: Process, integrate: Integrate };
 
 export default function CapVisual({ kind, large = false }) {
   const V = MAP[kind] || Web;

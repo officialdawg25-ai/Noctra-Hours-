@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CAPABILITIES, ENGAGEMENT, PRICE_NOTE } from './capabilities.js';
+import { CAPABILITIES, ENGAGEMENT, PRICE_NOTE, QUOTE_STEPS } from './capabilities.js';
 import CapVisual from './CapVisual.jsx';
 import { useReducedMotion } from './useScrollScene.js';
 import './capabilities.css';
@@ -170,14 +170,14 @@ export default function CapabilityRail() {
   );
 
   return (
-    <section className="cap-rail-section" aria-labelledby="cap-rail-title">
+    <section className="cap-rail-section" id="capabilities" aria-labelledby="cap-rail-title">
       <div className="cap-rail-head">
         <div>
           <div className="eyebrow"><span />CAPABILITIES</div>
           <h2 id="cap-rail-title">Technology, applied<br />with purpose<span>.</span></h2>
         </div>
         <div className="cap-rail-aside">
-          <p>Seven ways we build digital infrastructure. Open any of them to see what it solves, what you receive and how it is priced.</p>
+          <p>From customer-facing digital experiences to the systems behind everyday operations, we design and engineer technology around the way your business works.</p>
           <div className="cap-rail-controls">
             <button type="button" className="round-btn" onClick={() => step(-1)} aria-label="Previous capability"><i className="chev chev-left" /></button>
             <button type="button" className="round-btn" onClick={() => step(1)} aria-label="Next capability"><i className="chev" /></button>
@@ -257,7 +257,6 @@ function CapabilityScreen({ cap, from, onClose, onSwitch }) {
             <p className="cap-screen-summary">{cap.summary}</p>
             <div className="cap-screen-actions">
               <a className="button" href={contactHref}>Discuss {cap.title.toLowerCase()} <span>↗</span></a>
-              {cap.href.startsWith('/services/') && <a className="text-link" href={cap.href}>Full service page</a>}
             </div>
           </div>
           <figure>
@@ -267,19 +266,26 @@ function CapabilityScreen({ cap, from, onClose, onSwitch }) {
         </header>
 
         <div className="cap-screen-grid">
-          <section><h3>What it is</h3><p>{cap.what}</p></section>
-          <section><h3>The problem it solves</h3><p>{cap.problem}</p></section>
+          <section><h3>The business problem</h3><p>{cap.problem}</p></section>
+          <section><h3>Why it matters</h3><p>{cap.why}</p></section>
           <section><h3>Who it is for</h3><p>{cap.who}</p></section>
         </div>
 
+        {cap.example && (
+          <section className="cap-screen-example">
+            <h3>Website or application?</h3>
+            <div>{cap.example.map(([t, d]) => <p key={t}><strong>{t}</strong>{d}</p>)}</div>
+          </section>
+        )}
+
         <div className="cap-screen-two">
           <section>
-            <h3>What we build</h3>
+            <h3>What we can build</h3>
             <ul className="cap-list">{cap.builds.map((b) => <li key={b}>{b}</li>)}</ul>
           </section>
           <section>
-            <h3>Features &amp; functionality</h3>
-            <ul className="cap-list">{cap.features.map((b) => <li key={b}>{b}</li>)}</ul>
+            <h3>How it works</h3>
+            <ol className="cap-how">{cap.how.map((b) => <li key={b}>{b}</li>)}</ol>
           </section>
         </div>
 
@@ -292,6 +298,17 @@ function CapabilityScreen({ cap, from, onClose, onSwitch }) {
           <section>
             <h3>What you receive</h3>
             <ul className="cap-list">{cap.receive.map((b) => <li key={b}>{b}</li>)}</ul>
+          </section>
+          <section>
+            <h3>Scope considerations</h3>
+            <ul className="cap-list cap-list-muted">{cap.scope.map((b) => <li key={b}>{b}</li>)}</ul>
+          </section>
+        </div>
+
+        <div className="cap-screen-two">
+          <section>
+            <h3>How to request a quotation</h3>
+            <ol className="cap-how">{QUOTE_STEPS.map((b) => <li key={b}>{b}</li>)}</ol>
           </section>
           <section className="cap-price">
             <h3>Pricing</h3>

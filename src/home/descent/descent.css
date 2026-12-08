@@ -1,0 +1,101 @@
+/* SECTION 01 — THE ARRIVAL / THE DESCENT */
+.descent { position: relative; background: #0e0f12; color: #fff; }
+.descent-track { position: relative; height: 470vh; }
+.descent-stage {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  --arrive: 1; --transit: 0; --below: 0; --exit: 0; --lift: 0; --pa: 0; --pg: 0;
+}
+.descent-media, .descent-media > * { position: absolute; inset: 0; }
+.descent-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.descent-poster.is-aircraft { opacity: var(--pa); }
+.descent-poster.is-ground { opacity: var(--pg); }
+.descent-poster.is-arrival { transform: scale(calc(1 + var(--lift) * .04)); transform-origin: 50% 70%; }
+.descent-canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s ease; }
+.descent.has-scene .descent-canvas { opacity: 1; }
+.descent.has-scene .descent-poster { visibility: hidden; transition: visibility 0s linear 1.2s; }
+
+/* Legibility scrim on the reading side + the fade into the next chapter. */
+.descent-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 10, 14, calc(.62 * var(--arrive))) 0%, rgba(8, 10, 14, calc(.36 * var(--arrive))) 42%, rgba(8, 10, 14, 0) 72%),
+    linear-gradient(180deg, rgba(8, 10, 14, .38) 0%, rgba(8, 10, 14, 0) 22%),
+    linear-gradient(180deg, rgba(14, 15, 18, 0) 0%, rgba(14, 15, 18, var(--exit)) 100%);
+}
+.descent-shade::after { content: ''; position: absolute; inset: 0; background: #0e0f12; opacity: calc(var(--exit) * var(--exit)); }
+
+.descent-copy {
+  position: absolute; left: max(5vw, 24px); right: max(5vw, 24px); bottom: clamp(56px, 11vh, 120px);
+  max-width: 880px;
+  opacity: var(--arrive);
+  transform: translate3d(0, calc(var(--lift) * -60px), 0);
+  visibility: visible;
+}
+.descent-eyebrow { font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .26em; text-transform: uppercase; color: rgba(236, 240, 247, .82); margin: 0 0 22px; }
+.descent-title {
+  margin: 0; font-weight: 500; letter-spacing: -.035em; line-height: .98;
+  font-size: clamp(40px, min(5.4vw, 8.4vh), 84px); text-wrap: balance;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, .25);
+}
+.descent-title span { display: inline-block; }
+.descent-title span + span { color: rgba(255, 255, 255, .72); }
+.descent-statement { margin: 26px 0 0; max-width: 560px; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.6; color: rgba(240, 243, 248, .86); }
+.descent-disciplines { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; max-width: 680px; border-top: 1px solid rgba(255, 255, 255, .22); }
+.descent-disciplines li { padding: 16px 20px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.descent-disciplines strong { font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; color: #fff; }
+.descent-disciplines span { font-size: 13.5px; line-height: 1.45; color: rgba(236, 240, 247, .74); }
+.descent-actions { display: flex; align-items: center; gap: 28px; margin-top: 34px; flex-wrap: wrap; }
+.descent-actions .text-link { color: #fff; }
+
+/* Entrance after the splash. */
+.descent .descent-copy > * { opacity: 0; transform: translateY(18px); transition: opacity .9s cubic-bezier(.2, .7, .2, 1), transform .9s cubic-bezier(.2, .7, .2, 1); }
+.descent.is-in .descent-copy > * { opacity: 1; transform: none; }
+.descent.is-in .descent-copy > :nth-child(2) { transition-delay: .08s; }
+.descent.is-in .descent-copy > :nth-child(3) { transition-delay: .2s; }
+.descent.is-in .descent-copy > :nth-child(4) { transition-delay: .3s; }
+.descent.is-in .descent-copy > :nth-child(5) { transition-delay: .4s; }
+
+.descent-chapter {
+  position: absolute; left: 50%; transform: translateX(-50%); width: min(90vw, 620px); margin: 0; text-align: center;
+  font-size: clamp(22px, 2.6vw, 36px); line-height: 1.2; letter-spacing: -.02em; font-weight: 500; color: #fff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, .35); pointer-events: none;
+}
+.descent-chapter small { display: block; margin-bottom: 14px; font: 400 10.5px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .28em; text-transform: uppercase; color: rgba(255, 255, 255, .78); }
+.descent-chapter.is-transit { top: 18vh; opacity: var(--transit); }
+.descent-chapter.is-below { top: 44vh; opacity: var(--below); }
+
+.descent-altitude {
+  position: absolute; right: max(5vw, 24px); bottom: clamp(24px, 5vh, 48px);
+  display: flex; align-items: baseline; gap: 8px; color: rgba(255, 255, 255, .78);
+  font: 400 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .22em; text-transform: uppercase;
+  opacity: calc(1 - var(--exit));
+}
+.descent-altitude b { font-weight: 400; font-size: 13px; letter-spacing: .08em; color: #fff; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Reduced motion: one still frame in normal flow. */
+.descent[data-mode="static"] .descent-track { height: auto; }
+.descent[data-mode="static"] .descent-stage { position: relative; min-height: 100svh; }
+.descent[data-mode="static"] .descent-copy { position: relative; left: auto; right: auto; bottom: auto; padding: calc(var(--header-h, 88px) + 12vh) max(5vw, 24px) 12vh; transform: none; opacity: 1; max-width: 860px; }
+.descent[data-mode="static"] .descent-copy > * { transition: none; opacity: 1; transform: none; }
+
+@media (max-width: 760px) {
+  .descent-track { height: 430vh; }
+  .descent-copy { bottom: clamp(40px, 8vh, 80px); }
+  .descent-eyebrow { font-size: 9.5px; letter-spacing: .2em; margin-bottom: 16px; }
+  .descent-statement { margin-top: 18px; font-size: 15.5px; }
+  .descent-disciplines { grid-template-columns: 1fr; margin-top: 22px; border-top: 0; gap: 8px; }
+  .descent-disciplines li { flex-direction: row; gap: 12px; align-items: baseline; padding: 0; }
+  .descent-disciplines strong { min-width: 98px; font-size: 10px; }
+  .descent-disciplines span { font-size: 13px; }
+  .descent-actions { margin-top: 26px; gap: 22px; }
+  .descent-shade {
+    background:
+      linear-gradient(0deg, rgba(8, 10, 14, calc(.78 * var(--arrive))) 0%, rgba(8, 10, 14, calc(.45 * var(--arrive))) 55%, rgba(8, 10, 14, 0) 80%),
+      linear-gradient(180deg, rgba(8, 10, 14, .38) 0%, rgba(8, 10, 14, 0) 22%),
+      linear-gradient(180deg, rgba(14, 15, 18, 0) 0%, rgba(14, 15, 18, var(--exit)) 100%);
+  }
+  .descent-altitude { bottom: auto; top: calc(var(--header-h, 72px) + 14px); }
+}
+@media (max-height: 640px) and (min-width: 761px) {
+  .descent-disciplines { display: none; }
+}

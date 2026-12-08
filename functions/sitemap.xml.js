@@ -1,4 +1,5 @@
-const paths = ["/","/services","/services/web-development","/services/ecommerce","/services/digital-systems","/services/website-care","/work","/about","/process","/insights","/contact","/privacy-policy","/terms-of-service"];
+import { ARTICLE_SLUGS } from "../src/insights/slugs.js";
+const paths = ["/","/services","/services/web-development","/services/ecommerce","/services/digital-systems","/services/website-care","/industries","/work","/about","/process","/insights",...ARTICLE_SLUGS.map(slug=>"/insights/"+slug),"/contact","/privacy-policy","/terms-of-service"];
 export async function onRequest({request,env}) {
   let origin=new URL(request.url).origin;
   try { const configured=new URL(env.PUBLIC_SITE_URL); if(configured.protocol==='https:') origin=configured.origin; } catch {}

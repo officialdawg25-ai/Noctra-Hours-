@@ -10,6 +10,20 @@ const digest = async value => {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('');
 };
+// Project types offered by the current form, mapped to the service values the
+// enquiries table already stores. The specific type is kept in the description.
+const PROJECT_TYPES = {
+  'Website development':'Web development',
+  'E-commerce development':'E-commerce',
+  'Digital systems':'Digital systems',
+  'Application development':'Digital systems',
+  'Business process digitisation':'Digital systems',
+  'Systems integration & automation':'Digital systems',
+  'Ongoing care':'Website care',
+  'Not sure yet':'Not sure yet'
+};
+const LEGACY_SERVICES = ['Web development','E-commerce','Digital systems','Website care','Not sure yet'];
+const LEGACY_INDUSTRIES = ['Professional services','Construction & engineering','Hospitality & tourism','Retail & e-commerce','Automotive','Food & hospitality','Local & growing businesses'];
 const required = ['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','TURNSTILE_SECRET_KEY','TURNSTILE_SITE_KEY','TURNSTILE_ALLOWED_HOSTNAMES','RATE_LIMIT_HASH_SECRET','ALLOWED_ORIGIN','RESEND_API_KEY','NOTIFICATION_EMAIL','FROM_EMAIL'];
 export async function onRequestPost({request, env}) {
   try {
@@ -40,14 +54,19 @@ export async function onRequestPost({request, env}) {
     const business_name=clean(body.business_name,160);
     const email=clean(body.email,254).toLowerCase();
     const whatsapp=clean(body.whatsapp,40);
-    const industry=clean(body.industry,100);
-    const service_required=clean(body.service_required,100);
-    const project_description=clean(body.project_description,5000);
+    const rawIndustry=clean(body.industry,100);
+    const industry=LEGACY_INDUSTRIES.includes(rawIndustry)?rawIndustry:'';
+    const project_type=clean(body.project_type,100);
+    const service_required=project_type?(PROJECT_TYPES[project_type]||''):clean(body.service_required,100);
+    const requirements=clean(body.project_description,5000);
+    const additional=clean(body.additional_information,2000);
+    const preface=[project_type&&('Project type: '+project_type),rawIndustry&&!industry&&('Industry: '+rawIndustry)].filter(Boolean).join('\n');
+    const project_description=[preface,requirements,additional&&('Additional information:\n'+additional)].filter(Boolean).join('\n\n').slice(0,5000);
     const estimated_budget=clean(body.estimated_budget,80);
     const desired_timeline=clean(body.desired_timeline,80);
     const preferred_contact_method=clean(body.preferred_contact_method,30);
     const emailParts=email.split('@');
-    if(full_name.length<2 || emailParts.length!==2 || !emailParts[1].includes('.') || emailParts.some(part=>!part) || email.includes(' ') || project_description.length<20 || !['Web development','E-commerce','Digital systems','Website care','Not sure yet'].includes(service_required) || body.privacy_consent!==true) return json({error:'Please check the required fields and privacy consent.'},400);
+    if(full_name.length<2 || emailParts.length!==2 || !emailParts[1].includes('.') || emailParts.some(part=>!part) || email.includes(' ') || requirements.length<20 || !LEGACY_SERVICES.includes(service_required) || body.privacy_consent!==true) return json({error:'Please check the required fields and privacy consent.'},400);
     if(!['Email','WhatsApp','Phone'].includes(preferred_contact_method)) return json({error:'Invalid contact preference.'},400);
 
     const token=clean(body.turnstile_token,2048);
@@ -78,9 +97,9 @@ export async function onRequestPost({request, env}) {
       'Name: '+full_name,
       'Business: '+(business_name||'Not supplied'),
       'Email: '+email,
-      'WhatsApp: '+(whatsapp||'Not supplied'),
-      'Industry: '+(industry||'Not supplied'),
-      'Service: '+service_required,
+      'Contact number: '+(whatsapp||'Not supplied'),
+      'Industry: '+(rawIndustry||'Not supplied'),
+      'Service: '+(project_type||service_required),
       'Budget: '+(estimated_budget||'Not supplied'),
       'Timeline: '+(desired_timeline||'Not supplied'),
       'Preferred contact: '+preferred_contact_method,
