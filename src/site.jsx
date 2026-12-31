@@ -18,7 +18,7 @@ import BeyondLaunch from './home/story/BeyondLaunch.jsx';
 import './home/story/story.css';
 import { InsightsIndex, ArticlePage, InsightsPreview } from './insights/Insights.jsx';
 import { articleBySlug } from './insights/articles.js';
-import { SiteHeader, SiteFooter } from './layout/Chrome.jsx';
+import { SiteHeader, SiteFooter, navFromCms } from './layout/Chrome.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 
 const services = [
@@ -58,9 +58,87 @@ function WorkVisual({type}){return <div className={'work-visual work-visual-'+ty
 function WorkCatalogue({compact=false}){const viewportRef=useRef(null);const firstSetRef=useRef(null);const pauseUntilRef=useRef(0);const [paused,setPaused]=useState(false);const [position,setPosition]=useState(0);useEffect(()=>{const viewport=viewportRef.current;const firstSet=firstSetRef.current;if(!viewport||!firstSet)return;let frame=0;let previous=0;let currentStep=-1;let reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');const onMotion=event=>{reduced=event.matches};motionQuery.addEventListener?.('change',onMotion);const tick=now=>{if(previous===0)previous=now;const elapsed=Math.min(now-previous,40);previous=now;if(!reduced&&!paused&&window.innerWidth>640&&now>pauseUntilRef.current){viewport.scrollLeft+=elapsed*.018;const loopWidth=firstSet.scrollWidth;if(loopWidth>0&&viewport.scrollLeft>=loopWidth)viewport.scrollLeft-=loopWidth;const step=Math.min(5,Math.floor((viewport.scrollLeft%loopWidth)/(loopWidth/6)));if(step!==currentStep){currentStep=step;setPosition(step)}}frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(frame);motionQuery.removeEventListener?.('change',onMotion)}},[paused]);const pauseBriefly=()=>{pauseUntilRef.current=performance.now()+4500};const move=(direction)=>{const viewport=viewportRef.current;if(!viewport)return;pauseBriefly();const card=viewport.querySelector('.work-type');const distance=card?card.getBoundingClientRect().width+24:viewport.clientWidth*.8;viewport.scrollBy({left:direction*distance,behavior:'smooth'})};const renderCards=(duplicate=false)=><div className="work-catalogue-set" ref={duplicate?undefined:firstSetRef} aria-hidden={duplicate?'true':undefined} inert={duplicate||undefined}>{workTypes.map(type=><article className="work-type" key={type.n}><WorkVisual type={type}/><div className="work-type-copy"><div className="work-type-meta"><span>{type.n} / {type.kind}</span><span>CAPABILITY STUDY</span></div><h3>{type.title}</h3><p>{type.desc}</p><div className="work-type-detail"><small>WHAT IT CAN INCLUDE</small><ul>{type.features.map(feature=><li key={feature}>{feature}</li>)}</ul></div><div className="work-type-fit">{type.fit}</div>{duplicate?<div className="work-type-link">DISCUSS THIS TYPE OF PROJECT <span>↗</span></div>:<A href="/contact" className="work-type-link">DISCUSS THIS TYPE OF PROJECT <span>↗</span></A>}</div></article>)}</div>;return <div className={compact?'work-catalogue work-catalogue-compact':'work-catalogue'}><div className="work-catalogue-controls"><span>01—06 / DIGITAL CAPABILITIES</span><div><button type="button" aria-label="Previous digital work category" onClick={()=>move(-1)}>←</button><button type="button" aria-label="Next digital work category" onClick={()=>move(1)}>→</button></div></div><div className="work-catalogue-viewport" ref={viewportRef} role="region" aria-label="Digital work categories" tabIndex={0} onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)} onFocusCapture={()=>setPaused(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setPaused(false)}} onPointerDown={()=>setPaused(true)} onPointerUp={()=>setPaused(false)} onWheel={pauseBriefly} onScroll={()=>{const viewport=viewportRef.current;const firstSet=firstSetRef.current;if(viewport&&firstSet){const width=Math.max(1,firstSet.scrollWidth);setPosition(Math.min(5,Math.floor((viewport.scrollLeft%width)/(width/6))))}}}>{renderCards(false)}{renderCards(true)}</div><div className="work-catalogue-progress" aria-hidden="true"><span style={{width:(position+1)/6*100+'%'}}/></div></div>}
 function Services(){return <><PageIntro eyebrow="CAPABILITIES / WHAT WE DO" title="Technology, applied with purpose." desc="Seven capabilities, each built around a business problem. Open any capability to see what we build, how it works, what you receive and how to request a quotation."/><CapabilityRail/><section className="section pricing"><Label>COMMERCIAL APPROACH</Label><h2>Build. Maintain. Expand<span>.</span></h2><div className="pricing-grid"><div><small>01 / BUILD</small><h3>Once-off development</h3><p>Defined project scope, deliverables and milestones. Website projects may start from R3,500, subject to requirements and final quotation.</p></div><div><small>02 / MAINTAIN</small><h3>Monthly website care</h3><p>Ongoing support with agreed limits. Care plans may start from R250 per month, depending on coverage and responsibility.</p></div><div><small>03 / EXPAND</small><h3>Continuous improvement</h3><p>New functionality, integrations, automation and larger digital systems as your needs evolve.</p></div></div><p className="fineprint">Starting prices are indicative, not binding offers. Domain registration, hosting, premium licences, third-party services, payment processing and out-of-scope work are quoted separately unless stated otherwise.</p></section><CTA/></>}
 function ServiceDetail({data}){return <><PageIntro eyebrow={data.eyebrow} title={data.title} desc={data.intro}/><section className="section detail-layout"><div><Label>THE APPROACH</Label><p className="lead">{data.body}</p><A href="/contact" className="button">Discuss this service <span>↗</span></A></div><div><Label>WHAT WE CAN BUILD</Label><ul className="check-list">{data.items.map(x=><li key={x}>{x}</li>)}</ul></div></section><section className="section faq"><Label>COMMON QUESTIONS</Label><h2>Before we begin<span>.</span></h2>{data.faqs.map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</section><CTA/></>}
-function Work(){return <><PageIntro eyebrow="DIGITAL WORK / CATALOGUE" title="The right digital product for the job." desc="Not every business needs the same thing. Explore six distinct types of digital experiences, from a focused landing page to a connected business system or installable application."/><section className="section work-catalogue-page"><div className="work-catalogue-note"><span>HOW TO READ THIS CATALOGUE</span><p>These are capability studies showing the structure and direction of different project types. They are illustrative concepts, not claims of commissioned client work or completed deployments.</p></div><WorkCatalogue/><div className="work-catalogue-end"><Label>HAVE A REQUIREMENT THAT DOESN'T FIT A CATEGORY?</Label><h2>Let's define what<br/>the solution needs to do<span>.</span></h2><A href="/contact" className="button">Discuss your project <span>↗</span></A></div></section><CTA/></>}function About(){return <><PageIntro eyebrow="ABOUT / NOCTRA HOURS" title="We believe technology should move business forward." desc="Noctra Hours is an independent digital development studio focused on creating purposeful digital experiences and practical technology solutions."/><section className="section detail-layout"><div><Label>OUR PERSPECTIVE</Label><p className="lead">We bring together strategic thinking, thoughtful design and modern development to help businesses establish stronger digital foundations.</p></div><div><p>Our work is guided by precision over complexity, functionality before decoration and strategy before development. We believe good technology should make the next step clearer—not add another layer of friction.</p><p>We work with businesses that want to establish a stronger digital presence, improve customer interactions or make the way they operate more connected.</p><p>Based in Giyani, Limpopo, our initial focus is the businesses and communities of the region, with a view to serving organisations across South Africa.</p></div></section><section className="section values"><Label>OUR PRINCIPLES</Label>{['Precision over complexity','Functionality before decoration','Strategy before development','Performance by design','Long-term digital partnerships'].map((x,i)=><div key={x}><span>0{i+1}</span>{x}</div>)}</section><CTA/></>}
+function FeaturedProjects({ items = [] }) {
+  if (!items.length) return null;
+  return (
+    <section className="section featured-projects">
+      <div className="section-head">
+        <div>
+          <Label>SELECTED PROJECTS / PUBLISHED WORK</Label>
+          <h2>
+            Digital work,
+            <br />
+            put into practice<span>.</span>
+          </h2>
+        </div>
+        <p>
+          Published project entries from the studio portfolio. Project type and
+          delivery status are identified clearly.
+        </p>
+      </div>
+      <div className="featured-project-grid">
+        {items.map((item, i) => {
+          const data = item.data || {},
+            image =
+              typeof data.cover_image_url === "string" &&
+              /^https:\/\//i.test(data.cover_image_url)
+                ? data.cover_image_url
+                : "",
+            url =
+              typeof data.live_url === "string" &&
+              /^https:\/\//i.test(data.live_url)
+                ? data.live_url
+                : "";
+          const content = (
+            <>
+              <div className="featured-project-image">
+                {image ? (
+                  <img
+                    src={image}
+                    alt={data.image_alt || item.title}
+                    loading="lazy"
+                  />
+                ) : (
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                )}
+              </div>
+              <div className="featured-project-copy">
+                <small>
+                  {data.project_type || "DIGITAL PROJECT"} /{" "}
+                  {data.delivery_status || "PUBLISHED ENTRY"}
+                </small>
+                <h3>{item.title}</h3>
+                <p>{item.summary}</p>
+                <span>
+                  {data.industry || "DIGITAL DEVELOPMENT"} <b>↗</b>
+                </span>
+              </div>
+            </>
+          );
+          return url ? (
+            <a
+              className="featured-project"
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              key={item.id}
+            >
+              {content}
+            </a>
+          ) : (
+            <article className="featured-project" key={item.id}>
+              {content}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+function Work({cms}){return <><PageIntro eyebrow="DIGITAL WORK / CATALOGUE" title="The right digital product for the job." desc="Not every business needs the same thing. Explore six distinct types of digital experiences, from a focused landing page to a connected business system or installable application."/><FeaturedProjects items={cms?.projects}/><section className="section work-catalogue-page"><div className="work-catalogue-note"><span>HOW TO READ THIS CATALOGUE</span><p>These are capability studies showing the structure and direction of different project types. They are illustrative concepts, not claims of commissioned client work or completed deployments.</p></div><WorkCatalogue/><div className="work-catalogue-end"><Label>HAVE A REQUIREMENT THAT DOESN'T FIT A CATEGORY?</Label><h2>Let's define what<br/>the solution needs to do<span>.</span></h2><A href="/contact" className="button">Discuss your project <span>↗</span></A></div></section><CTA/></>}function About(){return <><PageIntro eyebrow="ABOUT / NOCTRA HOURS" title="We believe technology should move business forward." desc="Noctra Hours is an independent digital development studio focused on creating purposeful digital experiences and practical technology solutions."/><section className="section detail-layout"><div><Label>OUR PERSPECTIVE</Label><p className="lead">We bring together strategic thinking, thoughtful design and modern development to help businesses establish stronger digital foundations.</p></div><div><p>Our work is guided by precision over complexity, functionality before decoration and strategy before development. We believe good technology should make the next step clearer—not add another layer of friction.</p><p>We work with businesses that want to establish a stronger digital presence, improve customer interactions or make the way they operate more connected.</p><p>Based in Giyani, Limpopo, our initial focus is the businesses and communities of the region, with a view to serving organisations across South Africa.</p></div></section><section className="section values"><Label>OUR PRINCIPLES</Label>{['Precision over complexity','Functionality before decoration','Strategy before development','Performance by design','Long-term digital partnerships'].map((x,i)=><div key={x}><span>0{i+1}</span>{x}</div>)}</section><CTA/></>}
 function Process(){return <><PageIntro eyebrow="PROCESS / HOW WE WORK" title="A considered approach. A clear process." desc="A transparent delivery process creates shared understanding, better decisions and a stronger result."/><section className="section process-full">{process.map(([n,t,d])=><article key={n}><span>{n}</span><div><h2>{t}</h2><p>{d}</p></div><small>NOCTRA / DELIVERY</small></article>)}</section><CTA/></>}
 function Legal({privacy=false}){return <><PageIntro eyebrow={privacy?'LEGAL / PRIVACY':'LEGAL / TERMS'} title={privacy?'Privacy is part of good practice.':'Clear expectations matter.'} desc={privacy?'This page explains how project enquiry information is handled.':'These general website terms describe the conditions for using the Noctra Hours website.'}/><section className="section legal"><h2>{privacy?'Information we collect':'Website use'}</h2><p>{privacy?'When you submit a project enquiry, we may collect your name, business details, contact information, project requirements and communication preferences.':'You may use this website for lawful information and enquiry purposes. Website content is provided for general information and may be updated as the business develops.'}</p><h2>{privacy?'Why we use it':'No offer or engagement'}</h2><p>{privacy?'Information is used to review and respond to your enquiry, assess project fit, communicate about requested services and maintain appropriate business records. We do not ask for passwords or unnecessary sensitive information.':'Submitting an enquiry does not create a client relationship, reserve capacity or constitute acceptance of a project. Work begins only after scope, fees, responsibilities and terms are agreed in writing.'}</p><h2>{privacy?'Storage and protection':'Intellectual property'}</h2><p>{privacy?'Enquiry information is intended to be stored in access-restricted systems and retained only as long as reasonably necessary for enquiry handling, business records and applicable legal obligations. Reasonable technical and organisational safeguards are used, although no online transmission or storage can be guaranteed completely secure.':'Unless otherwise agreed in writing, website text, design elements and materials remain the property of their respective owners. You may not copy or reuse protected materials without permission.'}</p><h2>{privacy?'Your choices':'Project agreements'}</h2><p>{privacy?'You may request access to or correction of personal information, or raise a privacy concern, by contacting Noctra Hours. This policy should be reviewed and updated with the final business contact details and retention procedure before launch.':'Any development engagement will be governed by a separate proposal, scope of work and service agreement covering deliverables, payment milestones, revisions, third-party costs, ownership, support and change requests.'}</p><h2>{privacy?'South African privacy principles':'Third-party services and availability'}</h2><p>{privacy?'Noctra Hours aims to handle personal information in accordance with the Protection of Personal Information Act (POPIA). Where applicable, you may request access to or correction of your information, object to processing, request deletion, or withdraw consent where consent is the lawful basis. Website infrastructure, database and transactional email providers may process information on the studio’s behalf, including in regions outside South Africa. Information will be retained only for a defined business or legal purpose and protected with reasonable safeguards. The final retention schedule and operator contact details must be completed before the enquiry form is enabled.':'This website may rely on third-party infrastructure, hosting, email, payment or software services. Their availability and terms are controlled by those providers. Noctra Hours does not guarantee uninterrupted website availability or the suitability of third-party services for a particular purpose. Any client project will have its own agreed scope, payment, ownership, warranty and support terms.'}</p><h2>Contact</h2><p>For questions about this page or a project enquiry, use the <A href="/contact">contact page</A>. These website terms and privacy disclosures should be reviewed against the final operating model before public launch.</p></section><CTA/></>}
+function DynamicPage({page}){const sections=Array.isArray(page.data?.sections)?page.data.sections:[];return <><PageIntro eyebrow={page.data?.eyebrow||'NOCTRA HOURS'} title={page.title} desc={page.summary}/>{sections.map((section,i)=><section className="section dynamic-page-section" key={i}><Label>{section.eyebrow||String(i+1).padStart(2,'0')}</Label>{section.heading&&<h2>{section.heading}</h2>}{section.body&&<p>{section.body}</p>}</section>)}<CTA/></>}
 function NotFound(){return <><PageIntro eyebrow="404 / NOT FOUND" title="This page isn't here." desc="The page may have moved, or the address may be incorrect."/><section className="section"><A href="/" className="button">Return home ↗</A></section></>}
 function PageIntro({eyebrow,title,desc}){return <section className="page-intro"><Label>{eyebrow}</Label><h1>{title}</h1>{desc&&<p>{desc}</p>}</section>}
 
@@ -96,7 +174,12 @@ function metaFor(path){
 
 export default function App(){
   const [siteConfig,setSiteConfig]=useState({});
+  const [feed,setFeed]=useState({});
   useSmoothScroll();
+  useEffect(()=>{fetch('/api/public-content',{headers:{accept:'application/json'}}).then(r=>r.ok?r.json():{}).then(setFeed).catch(()=>{});},[]);
+  const cms=feed.cms_available===true?feed:undefined;
+  const settings=cms?.settings||{};
+  const publicConfig={...siteConfig,siteName:settings.site_identity?.name,logoUrl:settings.site_identity?.logo_url,contactEmail:settings.contact?.email||siteConfig.contactEmail,socialLinks:settings.social_links?.length?settings.social_links:siteConfig.socialLinks};
   const path=window.location.pathname.replace(/\/$/,'')||'/';
   const [splash,setSplash]=useState(()=>path==='/'&&shouldShowSplash());
   useEffect(()=>{
@@ -125,7 +208,8 @@ export default function App(){
     return()=>{cancelAnimationFrame(r);clearTimeout(t);};
   },[]);
   useEffect(()=>{fetch('/api/site-config',{headers:{accept:'application/json'}}).then(r=>r.ok?r.json():{}).then(setSiteConfig).catch(()=>{});},[]);
-  const meta=metaFor(path);
+  const customPage=!metaFor(path)&&cms?.pages?.find(item=>'/'+item.slug===path);
+  const meta=metaFor(path)||(customPage?[customPage.title+' | Noctra Hours',customPage.summary||'']:null);
   const [title,description]=meta||['Page not found | Noctra Hours','Return to the Noctra Hours homepage.'];
   const articleMatch=path.match(/^\/insights\/([a-z0-9-]+)$/);
   const article=articleMatch&&articleBySlug(articleMatch[1]);
@@ -156,25 +240,26 @@ export default function App(){
     schema.textContent=JSON.stringify({'@context':'https://schema.org','@graph':graph});
   },[title,description,path,siteConfig.siteUrl]);
   let content;
-  if(path==='/')content=<Home config={siteConfig} splashDone={!splash}/>;
+  if(path==='/')content=<Home config={publicConfig} splashDone={!splash}/>;
   else if(path==='/services')content=<Services/>;
   else if(pages[path])content=<ServiceDetail data={pages[path]}/>;
   else if(path==='/industries')content=<Industries/>;
-  else if(path==='/work')content=<Work/>;
+  else if(path==='/work')content=<Work cms={cms}/>;
   else if(path==='/about')content=<About/>;
   else if(path==='/process')content=<Process/>;
   else if(path==='/insights')content=<InsightsIndex/>;
   else if(article)content=<ArticlePage slug={article.slug}/>;
-  else if(path==='/contact')content=<ContactPage config={siteConfig}/>;
+  else if(path==='/contact')content=<ContactPage config={publicConfig}/>;
   else if(path==='/privacy-policy')content=<Legal privacy/>;
   else if(path==='/terms-of-service')content=<Legal/>;
-  else content=<NotFound/>;
+  else content=customPage?<DynamicPage page={customPage}/>:<NotFound/>;
   const home=path==='/';
+  if(settings.maintenance_mode===true)return <main className="maintenance-screen"><Label>NOCTRA HOURS / MAINTENANCE</Label><h1>We’ll be back shortly.</h1><p>The website is temporarily unavailable while we make improvements.</p></main>;
   return <>
     {splash&&<Splash onDone={()=>setSplash(false)}/>}
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <SiteHeader path={path} overlay={home}/>
+    <SiteHeader path={path} overlay={home} nav={navFromCms(cms)}/>
     <main id="main-content" className={home?'':'has-header-offset'}>{content}</main>
-    <SiteFooter config={siteConfig}/>
+    <SiteFooter config={publicConfig}/>
   </>;
 }

@@ -13,7 +13,14 @@ export const NAV = [
 
 const isCurrent = (href, path) => path === href || (href !== '/' && path.startsWith(href + '/'));
 
-export function SiteHeader({ path = '/', overlay = false }) {
+// CMS navigation, when published, replaces the default links (same-site paths only).
+export function navFromCms(cms) {
+  const items = cms && cms.cms_available === true && Array.isArray(cms.navigation) ? cms.navigation : [];
+  const links = items.map((item) => [item.label || item.title, item.href || '/']).filter(([n, h]) => n && typeof h === 'string' && h.startsWith('/') && !h.startsWith('//'));
+  return links.length ? links : NAV;
+}
+
+export function SiteHeader({ path = '/', overlay = false, nav = NAV }) {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(!overlay);
   const toggleRef = useRef(null);
@@ -56,7 +63,7 @@ export function SiteHeader({ path = '/', overlay = false }) {
         <NoctraWordmark className="sh-word" />
       </a>
       <nav className="sh-nav" aria-label="Primary">
-        {NAV.map(([n, h]) => <a key={h} href={h} aria-current={isCurrent(h, path) ? 'page' : undefined}>{n}</a>)}
+        {nav.map(([n, h]) => <a key={h} href={h} aria-current={isCurrent(h, path) ? 'page' : undefined}>{n}</a>)}
       </nav>
       <div className="sh-actions">
         <a className="nav-cta sh-cta" href="/contact">Start a project <span aria-hidden="true" /></a>
@@ -70,7 +77,7 @@ export function SiteHeader({ path = '/', overlay = false }) {
         <div className="sh-menu-inner">
           <nav className="sh-menu-main" aria-label="Menu">
             <a href="/" ref={firstLinkRef} onClick={close} aria-current={path === '/' ? 'page' : undefined}><span>00</span>Home</a>
-            {NAV.map(([n, h], i) => <a key={h} href={h} onClick={close} aria-current={isCurrent(h, path) ? 'page' : undefined} style={{ '--i': i + 1 }}><span>{String(i + 1).padStart(2, '0')}</span>{n}</a>)}
+            {nav.map(([n, h], i) => <a key={h} href={h} onClick={close} aria-current={isCurrent(h, path) ? 'page' : undefined} style={{ '--i': i + 1 }}><span>{String(i + 1).padStart(2, '0')}</span>{n}</a>)}
             <a href="/process" onClick={close} style={{ '--i': 6 }}><span>06</span>Process</a>
           </nav>
           <div className="sh-menu-side">

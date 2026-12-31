@@ -404,3 +404,27 @@
 .footer .footer-brand{font-size:14px}
 .brand:hover .noctra-mark-light{fill:#b4d0ff}
 .work-catalogue-page{overflow-x:clip}
+/* Elements added with the admin platform */
+.featured-projects{max-width:none;padding-left:max(5vw,24px);padding-right:max(5vw,24px);background:#0c0d0f;border-top:1px solid var(--line)}
+.featured-projects>.section-head,.featured-project-grid{max-width:var(--max);margin-left:auto;margin-right:auto}
+.featured-projects .section-head h2{font:400 clamp(42px,6vw,76px)/1.02 Arial,sans-serif;letter-spacing:-.045em}
+.featured-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.featured-project{display:block;border:1px solid rgba(255,255,255,.14);min-width:0;color:#eee;background:#101114}
+.featured-project-image{height:260px;background:#17191c;display:grid;place-items:center;overflow:hidden}
+.featured-project-image img{width:100%;height:100%;object-fit:cover;display:block}
+.featured-project-image>span{font:48px Arial,sans-serif;color:rgba(255,255,255,.25)}
+.featured-project-copy{padding:20px 22px 22px}
+.featured-project-copy small{font:8px Arial,sans-serif;letter-spacing:1px;color:#92979e}
+.featured-project-copy h3{font:400 25px Arial,sans-serif;letter-spacing:-.8px;margin:15px 0 9px}
+.featured-project-copy p{font:12px/1.8 Arial,sans-serif;color:#a3a7ad;margin:0 0 18px}
+.featured-project-copy>span{display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.12);padding-top:12px;font:8px Arial,sans-serif;letter-spacing:1px;color:#858b92}
+.featured-project-copy>span b{font-size:15px;color:#e5e6e2}
+.featured-project:hover .featured-project-copy h3{color:#fff}
+.brand-mark img{display:block;width:100%;height:100%;max-width:34px;max-height:34px;object-fit:contain}
+.dynamic-page-section{max-width:var(--max);margin:auto;padding-left:5vw;padding-right:5vw}
+.dynamic-page-section h2{font:400 clamp(28px,4vw,48px)/1.1 Arial,sans-serif;letter-spacing:-.035em;margin:16px 0}
+.dynamic-page-section p{max-width:780px;font-size:14px;line-height:1.9;color:#aab0ba}
+.maintenance-screen{min-height:100vh;background:#101114;color:#f2f3f5;display:flex;flex-direction:column;justify-content:center;padding:10vw}
+.maintenance-screen h1{font:400 clamp(42px,7vw,82px)/1.02 Arial,sans-serif;letter-spacing:-.045em;max-width:800px;margin:22px 0}
+.maintenance-screen p{color:#9aa1ac;font-size:14px;line-height:1.8}
+@media(max-width:640px){.featured-project-grid{grid-template-columns:1fr}}
