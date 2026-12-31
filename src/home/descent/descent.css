@@ -1,5 +1,5 @@
 /* SECTION 01 — THE ARRIVAL / THE DESCENT */
-.descent { position: relative; background: #0e0f12; color: #fff; }
+.descent { position: relative; background: #02040a; color: #fff; }
 .descent-track { position: relative; height: 470vh; }
 .descent-stage {
   position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
@@ -20,9 +20,9 @@
   background:
     linear-gradient(90deg, rgba(8, 10, 14, calc(.62 * var(--arrive))) 0%, rgba(8, 10, 14, calc(.36 * var(--arrive))) 42%, rgba(8, 10, 14, 0) 72%),
     linear-gradient(180deg, rgba(8, 10, 14, .38) 0%, rgba(8, 10, 14, 0) 22%),
-    linear-gradient(180deg, rgba(14, 15, 18, 0) 0%, rgba(14, 15, 18, var(--exit)) 100%);
+    linear-gradient(180deg, rgba(2, 4, 10, 0) 0%, rgba(2, 4, 10, var(--exit)) 100%);
 }
-.descent-shade::after { content: ''; position: absolute; inset: 0; background: #0e0f12; opacity: calc(var(--exit) * var(--exit)); }
+.descent-shade::after { content: ''; position: absolute; inset: 0; background: #02040a; opacity: calc(var(--exit) * var(--exit)); }
 
 .descent-copy {
   position: absolute; left: max(5vw, 24px); right: max(5vw, 24px); bottom: clamp(56px, 11vh, 120px);
@@ -92,7 +92,7 @@
     background:
       linear-gradient(0deg, rgba(8, 10, 14, calc(.78 * var(--arrive))) 0%, rgba(8, 10, 14, calc(.45 * var(--arrive))) 55%, rgba(8, 10, 14, 0) 80%),
       linear-gradient(180deg, rgba(8, 10, 14, .38) 0%, rgba(8, 10, 14, 0) 22%),
-      linear-gradient(180deg, rgba(14, 15, 18, 0) 0%, rgba(14, 15, 18, var(--exit)) 100%);
+      linear-gradient(180deg, rgba(2, 4, 10, 0) 0%, rgba(2, 4, 10, var(--exit)) 100%);
   }
   .descent-altitude { bottom: auto; top: calc(var(--header-h, 72px) + 14px); }
 }

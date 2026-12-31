@@ -4,7 +4,7 @@
 // convert to WebP into public/descent/.
 const { chromium } = require('playwright');
 const out = process.argv[2] || '.';
-const FRAMES = { arrival: 0, aircraft: 0.29, ground: 0.97 };
+const FRAMES = { arrival: 0, aircraft: 0.385, sea: 0.97 };
 const SIZES = { l: [1600, 1000], p: [900, 1600] };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

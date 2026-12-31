@@ -12,7 +12,6 @@ import './descent.css';
 //               same scene cross-fade with scroll.
 //  - "static" : reduced motion — one still frame, normal page flow.
 
-const POSTERS = ['arrival', 'aircraft', 'ground'];
 const LADDER = ['high', 'medium', 'low'];
 
 function pickMode(reduce) {
@@ -23,7 +22,7 @@ function pickMode(reduce) {
   if (navigator.deviceMemory && navigator.deviceMemory <= 2) return 'poster';
   try {
     const c = document.createElement('canvas');
-    if (!(c.getContext('webgl2') || c.getContext('webgl'))) return 'poster';
+    if (!c.getContext('webgl2')) return 'poster';
   } catch {
     return 'poster';
   }
@@ -72,32 +71,38 @@ export default function DescentHero({ ready = true }) {
     let onVis = null;
     let onResize = null;
     let ro = null;
-    import('./descentScene.js').then(mod => {
+    import('./descentScene.js').then(async mod => {
       if (disposed || !canvasRef.current) return;
       cameraAtRef.current = mod.cameraAt;
       let quality = initialQuality();
-      const build = q => {
-        const s = new mod.DescentScene(canvasRef.current, { quality: q });
+      const build = async q => {
+        const s = await mod.createDescentScene(canvasRef.current, { quality: q });
+        if (disposed) { s.destroy(); return null; }
         s.setProgress(progressRef.current);
         s.onSlow = (name) => {
           const next = LADDER[LADDER.indexOf(name) + 1];
           s.destroy();
-          if (!next) { setMode('poster'); sceneRef.current = null; return; }
+          sceneRef.current = null;
+          if (!next) { setMode('poster'); return; }
           quality = next;
-          // A fresh canvas context avoids state left over from the previous renderer.
-          sceneRef.current = build(next);
-          if (visible && !document.hidden) sceneRef.current.start();
+          build(next).then(n => {
+            if (!n) return;
+            sceneRef.current = n;
+            if (visible && !document.hidden) n.start();
+          }).catch(() => setMode('poster'));
         };
         return s;
       };
       let visible = true;
       try {
-        sceneRef.current = build(quality);
+        sceneRef.current = await build(quality);
       } catch {
         setMode('poster');
         return;
       }
+      if (!sceneRef.current) return;
       setSceneReady(true);
+      if (visible && !document.hidden) sceneRef.current.start();
       io = new IntersectionObserver(([e]) => {
         visible = e.isIntersecting;
         const s = sceneRef.current;
@@ -126,16 +131,16 @@ export default function DescentHero({ ready = true }) {
     if (!st) return;
     if (sceneRef.current) sceneRef.current.setProgress(p);
     // Copy chapters.
-    st.style.setProperty('--arrive', String(1 - span(p, 0.1, 0.17)));
-    st.style.setProperty('--transit', String(span(p, 0.25, 0.3) * (1 - span(p, 0.45, 0.5))));
-    st.style.setProperty('--below', String(span(p, 0.7, 0.75) * (1 - span(p, 0.86, 0.9))));
-    st.style.setProperty('--exit', String(span(p, 0.88, 1)));
-    st.style.setProperty('--lift', String(span(p, 0.1, 0.17)));
-    // Poster mode: cross-fade the three pre-rendered frames.
-    st.style.setProperty('--pa', String(span(p, 0.18, 0.26) * (1 - span(p, 0.5, 0.58))));
-    st.style.setProperty('--pg', String(span(p, 0.6, 0.78)));
+    st.style.setProperty('--arrive', String(1 - span(p, 0.07, 0.12)));
+    st.style.setProperty('--lift', String(span(p, 0.07, 0.12)));
+    st.style.setProperty('--transit', String(span(p, 0.46, 0.5) * (1 - span(p, 0.57, 0.61))));
+    st.style.setProperty('--below', String(span(p, 0.86, 0.9) * (1 - span(p, 0.95, 0.98))));
+    st.style.setProperty('--exit', String(span(p, 0.93, 1)));
+    // Poster mode: cross-fade the pre-rendered frames.
+    st.style.setProperty('--pa', String(span(p, 0.2, 0.26) * (1 - span(p, 0.44, 0.5))));
+    st.style.setProperty('--pg', String(span(p, 0.72, 0.86)));
     if (altRef.current) {
-      const alt = cameraAtRef.current ? cameraAtRef.current(p).alt : 4300 - p * 4070;
+      const alt = cameraAtRef.current ? cameraAtRef.current(p).alt : 3900 - span(p, 0.48, 0.9) * 3480;
       altRef.current.textContent = fmtAlt(alt).toLocaleString('en-ZA').replace(/,/g, ' ');
     }
   }, []);
@@ -157,7 +162,7 @@ export default function DescentHero({ ready = true }) {
           <div className="descent-media" aria-hidden="true">
             <Poster name="arrival" className="is-arrival" eager />
             {mode !== 'static' && <Poster name="aircraft" className="is-aircraft" />}
-            {mode !== 'static' && <Poster name="ground" className="is-ground" />}
+            {mode !== 'static' && <Poster name="sea" className="is-ground" />}
             {mode === 'webgl' && <canvas ref={canvasRef} className="descent-canvas" />}
           </div>
           <div className="descent-shade" aria-hidden="true" />
@@ -187,10 +192,10 @@ export default function DescentHero({ ready = true }) {
               </p>
               <p className="descent-chapter is-below" aria-hidden="true">
                 <small>Below the clouds</small>
-                This is where the work happens.
+                The work begins where ideas meet the real world.
               </p>
               <div className="descent-altitude" aria-hidden="true">
-                <span>Altitude</span><b ref={altRef}>4 300</b><span>m</span>
+                <span>Altitude</span><b ref={altRef}>3 900</b><span>m</span>
               </div>
             </>
           )}

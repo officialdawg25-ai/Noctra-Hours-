@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './scroll/scrollStory.css';
 import Splash, { shouldShowSplash } from './brand/Splash.jsx';
+import { useSmoothScroll } from './scroll/smoothScroll.js';
 import DescentHero from './home/descent/DescentHero.jsx';
+import OceanIntention from './home/OceanIntention.jsx';
+import LandingSequence from './home/landing/LandingSequence.jsx';
 import CapabilityRail from './home/CapabilityRail.jsx';
 import IdeaCTA from './home/IdeaCTA.jsx';
 import Reality from './home/story/Reality.jsx';
@@ -64,6 +67,8 @@ function PageIntro({eyebrow,title,desc}){return <section className="page-intro">
 function Home({config={},splashDone=true}){
   return <>
     <DescentHero ready={splashDone}/>
+    <OceanIntention/>
+    <LandingSequence/>
     <Reality/>
     <Opportunity/>
     <CapabilityRail/>
@@ -91,6 +96,7 @@ function metaFor(path){
 
 export default function App(){
   const [siteConfig,setSiteConfig]=useState({});
+  useSmoothScroll();
   const path=window.location.pathname.replace(/\/$/,'')||'/';
   const [splash,setSplash]=useState(()=>path==='/'&&shouldShowSplash());
   useEffect(()=>{

@@ -1,0 +1,37 @@
+/* THE LANDING — night approach and touchdown between the ocean chapter and The Reality. */
+.landing { position: relative; background: #02040a; color: #fff; }
+.landing-track { position: relative; height: 420vh; }
+.landing-stage {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  --enter: 1; --c1: 0; --c2: 0; --td: 0; --exit: 0;
+}
+.landing-media, .landing-media > * { position: absolute; inset: 0; }
+.landing-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.landing-poster.is-touchdown { opacity: var(--td); }
+.landing-canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s ease; }
+.landing.is-live .landing-canvas { opacity: 1; }
+.landing.is-live .landing-poster { visibility: hidden; transition: visibility 0s linear 1s; }
+.landing-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(2, 4, 10, calc(.55 + .45 * var(--enter))) 0%, rgba(2, 4, 10, 0) 30%),
+    linear-gradient(0deg, rgba(2, 4, 10, .5) 0%, rgba(2, 4, 10, 0) 34%);
+}
+.landing-shade::before { content: ''; position: absolute; inset: 0; background: #02040a; opacity: var(--enter); }
+.landing-shade::after { content: ''; position: absolute; inset: 0; background: #0a0b0d; opacity: calc(var(--exit) * var(--exit)); }
+.landing-caption {
+  position: absolute; left: max(5vw, 24px); right: max(5vw, 24px); bottom: clamp(48px, 10vh, 110px);
+  max-width: 640px; margin: 0;
+}
+.landing-caption.is-first { opacity: var(--c1); transform: translate3d(0, calc((1 - var(--c1)) * 14px), 0); }
+.landing-caption.is-second { opacity: var(--c2); transform: translate3d(0, calc((1 - var(--c2)) * 14px), 0); }
+.landing-eyebrow { font: 400 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .26em; text-transform: uppercase; color: rgba(236, 240, 247, .78); margin: 0 0 16px; }
+.landing-line { margin: 0; font-weight: 500; font-size: clamp(24px, 2.8vw, 40px); line-height: 1.14; letter-spacing: -.025em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0, 0, 0, .45); }
+
+/* Reduced motion: one still, captions in normal flow. */
+.landing[data-mode="static"] .landing-track { height: auto; }
+.landing[data-mode="static"] .landing-stage { position: relative; height: auto; min-height: 0; display: grid; gap: 28px; padding: 0 0 clamp(64px, 10vw, 120px); --enter: 0; --td: 1; }
+.landing[data-mode="static"] .landing-media { position: relative; aspect-ratio: 16 / 9; inset: auto; }
+.landing[data-mode="static"] .landing-shade { display: none; }
+.landing[data-mode="static"] .landing-caption { position: static; opacity: 1; transform: none; margin: 0 max(5vw, 24px); }
+@media (max-aspect-ratio: 1/1) { .landing[data-mode="static"] .landing-media { aspect-ratio: 4 / 5; } }

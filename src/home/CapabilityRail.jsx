@@ -249,7 +249,7 @@ function CapabilityScreen({ cap, from, onClose, onSwitch }) {
         <span className="cap-screen-crumb">Capabilities <b>/</b> {cap.title}</span>
         <button type="button" className="round-btn cap-screen-x" onClick={close} aria-label="Close"><i className="x" /></button>
       </div>
-      <div className="cap-screen-body" ref={bodyRef}>
+      <div className="cap-screen-body" ref={bodyRef} data-lenis-prevent>
         <header className="cap-screen-hero">
           <div>
             <span className="cap-screen-kicker">{cap.kicker}</span>

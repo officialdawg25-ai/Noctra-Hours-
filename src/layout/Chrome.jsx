@@ -66,7 +66,7 @@ export function SiteHeader({ path = '/', overlay = false }) {
         </button>
       </div>
 
-      <div id="site-menu" className="sh-menu" hidden={!open}>
+      <div id="site-menu" className="sh-menu" hidden={!open} data-lenis-prevent>
         <div className="sh-menu-inner">
           <nav className="sh-menu-main" aria-label="Menu">
             <a href="/" ref={firstLinkRef} onClick={close} aria-current={path === '/' ? 'page' : undefined}><span>00</span>Home</a>

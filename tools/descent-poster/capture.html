@@ -5,9 +5,9 @@
 <script type="module">
   // Renders one deterministic frame of THE DESCENT for poster generation.
   // Usage (vite dev): /tools/descent-poster/capture.html?p=0.34&q=high
-  import { DescentScene } from '/src/home/descent/descentScene.js';
+  import { createDescentScene } from '/src/home/descent/descentScene.js';
   const qs = new URLSearchParams(location.search);
-  const scene = new DescentScene(document.getElementById('c'), { quality: qs.get('q') || 'high' });
-  scene.renderStill(parseFloat(qs.get('p') || '0'), parseFloat(qs.get('t') || '40'));
+  const scene = await createDescentScene(document.getElementById('c'), { quality: qs.get('q') || 'high' });
+  scene.renderStill(parseFloat(qs.get('p') || '0'), parseFloat(qs.get('t') || '40'), parseInt(qs.get('n') || '24', 10));
   window.__done = true;
 </script></body></html>

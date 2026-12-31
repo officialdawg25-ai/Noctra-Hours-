@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Landing still</title>
+<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+  // Renders one deterministic frame of THE LANDING for poster generation.
+  // Usage (vite dev): /tools/landing-poster/capture.html?p=0.6
+  import { createLandingScene } from '/src/home/landing/landingScene.js';
+  const qs = new URLSearchParams(location.search);
+  const scene = createLandingScene(document.getElementById('c'), { quality: qs.get('q') || 'high' });
+  scene.renderStill(parseFloat(qs.get('p') || '0'), parseFloat(qs.get('t') || '12'));
+  scene.renderStill(parseFloat(qs.get('p') || '0'), parseFloat(qs.get('t') || '12'));
+  window.__done = true;
+</script></body></html>
