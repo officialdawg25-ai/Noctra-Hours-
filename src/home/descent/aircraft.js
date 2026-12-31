@@ -161,14 +161,84 @@ function nacelle(mat, darkMat) {
   return g;
 }
 
+// Panel seams, rivet lines and door outlines as a bump map in the livery's
+// layout (u along the fuselage, v around it), plus baked ambient occlusion
+// where the wings and tailplane meet the fuselage.
+function fuselageDetail() {
+  const W = 2048, H = 512;
+  const kx = W / LEN, rowOf = deg => (deg / 360) * H;
+  const bump = document.createElement('canvas'); bump.width = W; bump.height = H;
+  const b = bump.getContext('2d');
+  b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
+  b.strokeStyle = '#5a5a5a'; b.lineWidth = 1.4;
+  for (let m = 3.2; m < 35; m += 2.05) { b.beginPath(); b.moveTo(m * kx, 0); b.lineTo(m * kx, H); b.stroke(); }
+  for (const deg of [12, 58, 122, 168, 205, 335]) { b.beginPath(); b.moveTo(0, rowOf(deg)); b.lineTo(W, rowOf(deg)); b.stroke(); }
+  b.fillStyle = '#6c6c6c';
+  for (let m = 3.2; m < 35; m += 0.26) for (const deg of [12, 58, 122, 168]) b.fillRect(m * kx - 0.6, rowOf(deg) - 3.5, 1.2, 1.2);
+  // doors and cargo hatches, both sides
+  b.strokeStyle = '#4a4a4a'; b.lineWidth = 2;
+  for (const [deg, flip] of [[18, 1], [162, -1]]) {
+    for (const m of [31.9, 8.0]) { b.strokeRect((m - 0.42) * kx, rowOf(deg) - (flip > 0 ? 0 : 1.9 * H / (2 * Math.PI * 2)), 0.84 * kx, 1.9 * H / (2 * Math.PI * 2)); }
+  }
+  for (const m of [26.5, 11.5]) b.strokeRect((m - 0.9) * kx, rowOf(232), 1.8 * kx, rowOf(22));
+  const ao = document.createElement('canvas'); ao.width = 512; ao.height = 128;
+  const a = ao.getContext('2d');
+  a.fillStyle = '#fff'; a.fillRect(0, 0, 512, 128);
+  const blob = (m0, m1, deg, spreadDeg, k) => {
+    const x0 = (m0 / LEN) * 512, x1 = (m1 / LEN) * 512, y = (deg / 360) * 128, r = (spreadDeg / 360) * 128;
+    const g = a.createLinearGradient(0, y - r, 0, y + r);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, `rgba(0,0,0,${k})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    a.fillStyle = g; a.fillRect(x0, y - r, x1 - x0, 2 * r);
+  };
+  blob(14.6, 21.8, 328, 34, 0.55); blob(14.6, 21.8, 212, 34, 0.55); // wing roots
+  blob(15.0, 21.4, 270, 46, 0.35); // belly between the wings
+  blob(0.6, 4.6, 14, 24, 0.4); blob(0.6, 4.6, 166, 24, 0.4); // tailplane roots
+  blob(5.2, 12.0, 90, 18, 0.3); // fin root
+  const bt = new THREE.CanvasTexture(bump); bt.anisotropy = 8;
+  const at = new THREE.CanvasTexture(ao);
+  return { bump: bt, ao: at };
+}
+
+// Generic panel grid for the flying surfaces (their UVs are in metres).
+function surfaceBump() {
+  const S = 256;
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#808080'; c.fillRect(0, 0, S, S);
+  c.strokeStyle = '#5c5c5c'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, 1); c.lineTo(S, 1); c.moveTo(1, 0); c.lineTo(1, S); c.moveTo(0, S * 0.55); c.lineTo(S, S * 0.55); c.stroke();
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / 2.4, 1 / 1.6);
+  t.anisotropy = 8;
+  return t;
+}
+
+// Navigation lights and anti-collision strobes (HDR emissive so they bloom).
+function navLights(plane) {
+  const mk = (rgb, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...rgb), toneMapped: false })); return m; };
+  const red = mk([40, 1.2, 0.6], 0.16), green = mk([1, 34, 6], 0.16);
+  red.position.set(-4.7, 0.3, -16.75); green.position.set(-4.7, 0.3, 16.75);
+  const strobes = [mk([60, 60, 66], 0.14), mk([60, 60, 66], 0.14), mk([60, 60, 66], 0.12)];
+  strobes[0].position.set(-5.1, 0.3, -16.8); strobes[1].position.set(-5.1, 0.3, 16.8); strobes[2].position.set(-18.6, 1.1, 0);
+  const beacon = mk([50, 1.5, 0.8], 0.18); beacon.position.set(1.5, 2.05, 0);
+  [red, green, ...strobes, beacon].forEach(m => plane.add(m));
+  return { strobes, beacon };
+}
+
 export function buildAircraft(renderer) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const paint = new THREE.MeshStandardMaterial({ map: liveryTexture(aniso), roughness: 0.32, metalness: 0.08, envMapIntensity: 1.1 });
-  const wingMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd3, roughness: 0.42, metalness: 0.45, envMapIntensity: 1 });
-  const graphite = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.38, metalness: 0.25, envMapIntensity: 0.9 });
-  const engineMat = new THREE.MeshStandardMaterial({ color: 0xeceef2, roughness: 0.3, metalness: 0.2, envMapIntensity: 1 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: 0.6, metalness: 0.3 });
-  const decal = new THREE.MeshStandardMaterial({ map: finTexture(aniso), transparent: true, roughness: 0.35, metalness: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const det = fuselageDetail();
+  const sb = surfaceBump();
+  const paint = new THREE.MeshPhysicalMaterial({
+    map: liveryTexture(aniso), roughness: 0.42, metalness: 0.04, clearcoat: 1, clearcoatRoughness: 0.07,
+    bumpMap: det.bump, bumpScale: 0.6, aoMap: det.ao, aoMapIntensity: 1, envMapIntensity: 1,
+  });
+  const wingMat = new THREE.MeshPhysicalMaterial({ color: 0xbfc4cc, roughness: 0.36, metalness: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.18, bumpMap: sb, bumpScale: 0.5, envMapIntensity: 1 });
+  const graphite = new THREE.MeshPhysicalMaterial({ color: 0x1b1e24, roughness: 0.34, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, bumpMap: sb, bumpScale: 0.35 });
+  const engineMat = new THREE.MeshPhysicalMaterial({ color: 0xeceef2, roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: 0.55, metalness: 0.6 });
+  const decal = new THREE.MeshStandardMaterial({ map: finTexture(aniso), transparent: true, roughness: 0.3, metalness: 0.05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 
   const plane = new THREE.Group();
   plane.add(new THREE.Mesh(fuselageGeometry(), paint));
@@ -207,5 +277,7 @@ export function buildAircraft(renderer) {
     else d.scale.x = -1; // beak toward the nose on the starboard side too
     plane.add(d);
   }
+  plane.userData.lights = navLights(plane);
+  plane.traverse(o => { if (o.isMesh && !(o.material && o.material.isMeshBasicMaterial)) { o.castShadow = true; o.receiveShadow = !o.material.transparent; } });
   return plane;
 }
